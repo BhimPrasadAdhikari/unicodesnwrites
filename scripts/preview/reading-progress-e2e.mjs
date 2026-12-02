@@ -29,10 +29,11 @@ const VIEWPORTS = {
 };
 
 async function picks() {
-  const result = { standalone: null, course: null };
+  const result = { standalone: null, other: null, course: null };
   try {
     const { posts = [] } = await (await fetch(`${SOURCE}/api/posts?limit=50`)).json();
     result.standalone = posts.find((post) => !post.seriesId && post.slug !== ARTICLE)?.slug ?? null;
+    result.other = posts.find((post) => post.slug !== ARTICLE && post.slug !== result.standalone)?.slug ?? null;
   } catch (error) {
     console.warn('post discovery failed:', error.message);
   }
@@ -206,7 +207,15 @@ async function waitForStatus(page, pattern, timeout = 10_000) {
   return statusText(page);
 }
 
+/** A genuine wheel tick: only real reader input counts as reading (restored or scripted scrolling doesn't). */
+async function nudge(page) {
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 30);
+  await page.waitForTimeout(150);
+}
+
 async function scrollBody(page, fraction) {
+  await nudge(page);
   await page.evaluate((f) => {
     const body = document.getElementById('article-body');
     const rect = body.getBoundingClientRect();
@@ -214,9 +223,40 @@ async function scrollBody(page, fraction) {
   }, fraction);
 }
 
+/** The account's own progress for one article, straight from the API (with its write token). */
+async function apiGet(context, base, slug) {
+  const res = await context.request.get(`${base}/api/reading-progress?slug=${slug}`);
+  const body = await res.json().catch(() => ({}));
+  return { status: res.status(), item: body.items?.[slug] ?? null, writeToken: body.writeToken, openedAt: body.openedAt };
+}
+
+async function apiPut(context, base, data) {
+  const { writeToken, openedAt } = await apiGet(context, base, data.slug);
+  const res = await context.request.put(`${base}/api/reading-progress`, { data: { openedAt, ...data, writeToken } });
+  return res.status();
+}
+
+async function findSeriesHref(page, slug) {
+  return page.evaluate(async (target) => {
+    const res = await fetch('/api/series');
+    const { series = [] } = await res.json();
+    for (const s of series) {
+      const html = await (await fetch(`/blog/series/${s.slug}`)).text();
+      if (html.includes(`/blog/${target}"`)) return `/blog/series/${s.slug}`;
+    }
+    return null;
+  }, slug);
+}
+
+async function seriesBadge(page, base, seriesHref, slug) {
+  await open(page, base + seriesHref);
+  await page.waitForTimeout(1500);
+  return page.evaluate((target) => document.querySelector(`main a[href="/blog/${target}"] [data-reading-status]`)?.textContent?.trim() ?? 'none', slug);
+}
+
 async function progress(base) {
   const { chromium } = await import('@playwright/test');
-  const { standalone } = await picks();
+  const { standalone, other } = await picks();
   const browser = await chromium.launch();
   const dir = path.join(OUT, 'progress');
   fs.mkdirSync(dir, { recursive: true });
@@ -293,16 +333,40 @@ async function progress(base) {
     check('reader A: Mark complete persists after reload', /completed/i.test(text), { text });
   });
 
-  await run('reader A: Mark unread persists and is not auto-redone', async () => {
+  await run('reader A: Mark unread at the article end resets read and resume', async () => {
+    // Start from a completed read with progress, reading at the end, then press Mark unread there.
+    const stale = await apiGet(ctxA, base, ARTICLE); // a page opened before the reset
+    await scrollBody(pageA, 0.6);
+    await nudge(pageA);
+    await pageA.getByRole('button', { name: 'Mark unread' }).scrollIntoViewIfNeeded();
+    await nudge(pageA);
     await pageA.getByRole('button', { name: 'Mark unread' }).click();
-    await waitForStatus(pageA, /% read/);
-    await pageA.waitForTimeout(800);
+    const immediately = await waitForStatus(pageA, /^0% read$/);
+    // Keep reading below the article past a periodic save (15 s): nothing may undo the reset.
+    await nudge(pageA);
+    await pageA.mouse.wheel(0, 400);
+    await pageA.waitForTimeout(17_000);
+    const afterWait = await statusText(pageA);
+    const stored = await apiGet(ctxA, base, ARTICLE);
+    // A save from a page opened before the reset (another tab, or one already on its way) is ignored.
+    const staleWrite = await ctxA.request.put(`${base}/api/reading-progress`, {
+      data: { slug: ARTICLE, percent: 95, resumePercent: 90, writeToken: stale.writeToken, openedAt: stale.openedAt },
+    });
+    const afterStale = await apiGet(ctxA, base, ARTICLE);
     await pageA.reload({ waitUntil: 'networkidle' });
-    await waitForStatus(pageA, /% read/, 15_000);
-    await scrollBody(pageA, 1.02);
-    await pageA.waitForTimeout(6000);
-    const text = await statusText(pageA);
-    check('reader A: Mark unread persists and is not auto-redone', /% read/.test(text), { text });
+    await pageA.waitForTimeout(2500);
+    const reloaded = await statusText(pageA);
+    const resumePrompt = await pageA.locator('[data-testid="resume-reading"]').count();
+    await shot(pageA, pageA.locator('[data-testid="reading-progress"]'), path.join(dir, 'readerA-desktop-unread.png'));
+    const seriesHref = await findSeriesHref(pageA, ARTICLE);
+    const badge = seriesHref ? await seriesBadge(pageA, base, seriesHref, ARTICLE) : 'series not found';
+    const reset = (item) => !item || (item.percent === 0 && item.resumePercent === 0 && item.completed === false);
+    check(
+      'reader A: Mark unread at the article end resets read and resume',
+      immediately === '0% read' && afterWait === '0% read' && reset(stored.item) && staleWrite.status() === 200 && reset(afterStale.item) && reloaded === '0% read' && resumePrompt === 0 && badge === 'none',
+      { immediately, afterWait, stored: stored.item, staleWrite: staleWrite.status(), afterStale: afterStale.item, reloaded, resumePrompt, seriesBadge: badge },
+    );
+    await open(pageA, base + articleUrl);
   });
 
   await run('reader A: resume where they left off after reload', async () => {
@@ -352,22 +416,30 @@ async function progress(base) {
     const text = await statusText(pageB);
     const resume = await pageB.locator('[data-testid="resume-reading"]').count();
     await shot(pageB, pageB.locator('[data-testid="reading-progress"]'), path.join(dir, 'readerB-desktop.png'));
-    // Reader A has this article completed (and had a resume point); B has never opened it.
-    const percent = Number(/(\d+)% read/.exec(text)?.[1] ?? NaN);
-    check('reader B: does not see reader A progress', !/completed/i.test(text) && percent < 30 && resume === 0, { text, resume });
+    const after = await statusText(pageB);
+    const stored = await apiGet(ctxB, base, ARTICLE);
+    // Reader A has this article completed; B has opened it but not read it.
+    check('reader B: does not see reader A progress', text === '0% read' && after === '0% read' && resume === 0 && !stored.item, { text, after, resume, stored: stored.item });
   });
 
-  await run('reader B: API ignores client user ids and unknown articles', async () => {
-    const spoof = await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: ARTICLE, completed: true, userId: 'someone-else' } });
-    const missing = await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: 'no-such-article-xyz', percent: 10 } });
+  await run('reader B: API refuses client user ids, other accounts\' tokens and unknown articles', async () => {
+    const own = await apiGet(ctxB, base, ARTICLE);
+    const tokenA = (await apiGet(ctxA, base, ARTICLE)).writeToken;
+    const spoof = await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: ARTICLE, completed: true, userId: 'someone-else', writeToken: own.writeToken } });
+    const noToken = await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: ARTICLE, completed: true } });
+    const otherToken = await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: ARTICLE, completed: true, writeToken: tokenA } });
+    const missing = await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: 'no-such-article-xyz', percent: 10, writeToken: own.writeToken } });
     const badSlug = await ctxB.request.get(`${base}/api/reading-progress?slug=${encodeURIComponent('{"$gt":""}')}`);
-    check('reader B: API ignores client user ids and unknown articles', spoof.status() === 400 && missing.status() === 404 && badSlug.status() === 400, { spoof: spoof.status(), missing: missing.status(), badSlug: badSlug.status() });
+    const after = await apiGet(ctxB, base, ARTICLE);
+    const result = { spoof: spoof.status(), noToken: noToken.status(), otherAccountToken: otherToken.status(), missing: missing.status(), badSlug: badSlug.status(), storedForB: after.item };
+    check('reader B: API refuses client user ids, other accounts\' tokens and unknown articles',
+      result.spoof === 400 && result.noToken === 400 && result.otherAccountToken === 409 && result.missing === 404 && result.badSlug === 400 && !after.item, result);
   });
 
   if (standalone) {
     await run('article cards: each reader sees only their own status', async () => {
-      await ctxA.request.put(`${base}/api/reading-progress`, { data: { slug: standalone, completed: true } });
-      await ctxB.request.put(`${base}/api/reading-progress`, { data: { slug: standalone, percent: 30, resumePercent: 25 } });
+      await apiPut(ctxA, base, { slug: standalone, completed: true });
+      await apiPut(ctxB, base, { slug: standalone, percent: 30, resumePercent: 25 });
       const badge = async (page) => {
         await open(page, `${base}/blog`);
         await page.waitForTimeout(1500);
@@ -389,26 +461,54 @@ async function progress(base) {
 
   await run('series page: part status follows the reader', async () => {
     await open(pageA, `${base}/blog/${ARTICLE}`);
-    const seriesHref = await pageA.evaluate(async (slug) => {
-      const res = await fetch('/api/series');
-      const { series = [] } = await res.json();
-      for (const s of series) {
-        const html = await (await fetch(`/blog/series/${s.slug}`)).text();
-        if (html.includes(`/blog/${slug}"`)) return `/blog/series/${s.slug}`;
-      }
-      return null;
-    }, ARTICLE);
+    const seriesHref = await findSeriesHref(pageA, ARTICLE);
     if (!seriesHref) return check('series page: part status follows the reader', false, { error: 'series not found' });
-    const status = async (page) => {
-      await open(page, base + seriesHref);
-      await page.waitForTimeout(1500);
-      return page.evaluate((slug) => document.querySelector(`main a[href="/blog/${slug}"] [data-reading-status]`)?.textContent?.trim() ?? 'none', ARTICLE);
-    };
-    const a = await status(pageA);
+    const a = await seriesBadge(pageA, base, seriesHref, ARTICLE);
     await shot(pageA, pageA.locator('main ol'), path.join(dir, 'series-readerA.png'));
-    const b = await status(pageB);
+    const b = await seriesBadge(pageB, base, seriesHref, ARTICLE);
     check('series page: part status follows the reader', a === 'Read' && b === 'none', { seriesHref, readerA: a, readerB: b });
   });
+
+  if (other) {
+    await run('account switch in one browser: old tab never writes under the new account', async () => {
+      const ctxS = await browser.newContext({ ...VIEWPORTS.desktop, reducedMotion: 'reduce' });
+      const oldTab = await login(ctxS, base, READERS[0], `/blog/${other}`);
+      await statusText(oldTab);
+      await scrollBody(oldTab, 0.4); // reader A starts reading: progress is pending in this tab
+      await oldTab.waitForTimeout(1000);
+
+      // Same browser: sign out of A and sign in as B in another tab.
+      await ctxS.clearCookies();
+      const switchedAt = Date.now();
+      const writes = [];
+      ctxS.on('response', (response) => {
+        const request = response.request();
+        if (request.method() === 'PUT' && request.url().includes('/api/reading-progress') && Date.now() >= switchedAt) {
+          writes.push(response.status());
+        }
+      });
+      const newTab = await login(ctxS, base, READERS[1], '/blog');
+
+      // Fire everything the old tracker has, with no new input in that tab: its periodic save
+      // (or, if the tab notices the new session first, its unmount save), a visibility change
+      // and the tab closing.
+      await oldTab.bringToFront();
+      await oldTab.waitForTimeout(16_500);
+      await oldTab.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await oldTab.waitForTimeout(1000);
+      await oldTab.close({ runBeforeUnload: true });
+      await newTab.waitForTimeout(1500);
+
+      const storedForB = await apiGet(ctxS, base, other);
+      await ctxS.close();
+      check('account switch in one browser: old tab never writes under the new account',
+        writes.length > 0 && writes.every((status) => status === 409 || status === 401) && !storedForB.item && storedForB.status === 200,
+        { article: other, writesAfterSwitch: writes, storedForB: storedForB.item });
+    });
+  }
 
   // Reader A on a phone, in a third context.
   await run('reader A mobile: toggle and reload', async () => {
@@ -430,7 +530,7 @@ async function progress(base) {
   });
 
   await browser.close();
-  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ base, standalone, checks }, null, 2));
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify({ base, standalone, other, checks }, null, 2));
   const failed = checks.filter((c) => !c.ok);
   if (failed.length) {
     console.error(`${failed.length} reading-progress check(s) failed`);

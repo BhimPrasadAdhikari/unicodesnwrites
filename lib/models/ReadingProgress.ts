@@ -13,6 +13,8 @@ export interface IReadingProgress extends Document {
   percent?: number;
   resumePercent?: number;
   completedAt?: Date | null;
+  /** Last Mark unread. Progress from a page opened before it is ignored. */
+  resetAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +25,7 @@ const ReadingProgressSchema = new Schema<IReadingProgress>({
   percent: { type: Number, min: 0, max: 100 },
   resumePercent: { type: Number, min: 0, max: 100 },
   completedAt: { type: Date },
+  resetAt: { type: Date },
 }, { timestamps: true });
 
 ReadingProgressSchema.index({ user: 1, post: 1 }, { unique: true });

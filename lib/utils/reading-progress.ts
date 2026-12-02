@@ -25,19 +25,21 @@ const clamp = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
  *   lowers it;
  * - completed: true (Mark complete or a finished read) sets completedAt and
  *   fills the bar;
- * - completed: false (Mark unread) clears completedAt and drops percent back
- *   to where the reader is, so the article reads as unfinished again.
+ * - completed: false (Mark unread) is a full reset: no completion, 0% read and
+ *   no resume point, whatever else the request says. The reader's scroll
+ *   position when they pressed it (usually below the article) never counts.
  */
 export function buildProgressUpdate(input: ReadingProgressInput, now: Date) {
   const set: Record<string, unknown> = {};
   const max: Record<string, number> = {};
 
+  if (input.completed === false) {
+    return { $set: { completedAt: null, percent: 0, resumePercent: 0, resetAt: now } };
+  }
+
   if (typeof input.resumePercent === 'number') set.resumePercent = clamp(input.resumePercent);
 
-  if (input.completed === false) {
-    set.completedAt = null;
-    set.percent = clamp(input.resumePercent ?? input.percent ?? 0);
-  } else if (input.completed === true) {
+  if (input.completed === true) {
     set.completedAt = now;
     max.percent = 100;
   } else if (typeof input.percent === 'number') {

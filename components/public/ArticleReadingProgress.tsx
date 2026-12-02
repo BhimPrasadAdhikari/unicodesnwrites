@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle2, Loader2, RotateCcw } from 'lucide-react';
 
-import { saveReadingProgress, useLatest, useReadingStatuses } from '@/hooks/useReadingProgress';
+import { ProgressWriteError, saveReadingProgress, useLatest, useReadingStatuses } from '@/hooks/useReadingProgress';
 import { measureBody, shouldAutoComplete, type ReadingStatus } from '@/lib/utils/reading-progress';
 
 /** The article body and its end marker, rendered by the article page. */
@@ -41,6 +41,12 @@ const Context = createContext<ProgressContext>(GUEST);
  * footer never count. A read is recorded as finished only after enough
  * foreground reading time and a few seconds with the end of the body on a
  * visible screen; Mark complete and Mark unread always win.
+ *
+ * Account safety: each tracker belongs to the account it loaded for (it is
+ * keyed by user id) and every save carries that account's write token, which
+ * the server checks against the current session. When the account changes the
+ * old tracker is disposed: queued saves are dropped and its timers, listeners
+ * and final save can only ever be refused, never land on the new account.
  */
 export function ArticleProgressProvider({ slug, readingTime, children }: { slug: string; readingTime?: number; children: ReactNode }) {
   const slugs = useMemo(() => [slug], [slug]);
@@ -49,18 +55,38 @@ export function ArticleProgressProvider({ slug, readingTime, children }: { slug:
   if (state.kind === 'guest' || state.kind === 'loading' || !userId) {
     return <Context.Provider value={state.kind === 'loading' ? LOADING : GUEST}>{children}</Context.Provider>;
   }
-  if (state.kind === 'error') {
+  if (state.kind === 'error' || !state.writeToken) {
     return <Context.Provider value={{ kind: 'error', retry }}>{children}</Context.Provider>;
   }
   return (
-    // Keyed by account so a different reader starts from their own data.
-    <Tracker key={`${userId}:${slug}`} slug={slug} readingTime={readingTime} initial={state.items[slug] ?? NOT_STARTED}>
+    // Keyed by account so a different reader starts from their own data with a fresh tracker.
+    <Tracker
+      key={`${userId}:${slug}`}
+      slug={slug}
+      readingTime={readingTime}
+      initial={state.items[slug] ?? NOT_STARTED}
+      account={{ writeToken: state.writeToken, openedAt: state.openedAt }}
+    >
       {children}
     </Tracker>
   );
 }
 
-function Tracker({ slug, readingTime, initial, children }: { slug: string; readingTime?: number; initial: ReadingStatus; children: ReactNode }) {
+type ProgressWrite = { percent?: number; resumePercent?: number; completed?: boolean };
+
+function Tracker({
+  slug,
+  readingTime,
+  initial,
+  account,
+  children,
+}: {
+  slug: string;
+  readingTime?: number;
+  initial: ReadingStatus;
+  account: { writeToken: string; openedAt?: string };
+  children: ReactNode;
+}) {
   const [status, setStatus] = useState<ReadingStatus>(initial);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -69,16 +95,33 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
   );
 
   const statusRef = useLatest(status);
+  // The account this tracker loaded for. Fixed for its lifetime (a new account remounts the tracker).
+  const accountRef = useRef(account);
   const reached = useRef(initial.percent);
   const position = useRef(initial.resumePercent);
   const saved = useRef({ percent: initial.percent, resumePercent: initial.resumePercent });
-  const markedUnreadThisVisit = useRef(false);
+  /** The reader has scrolled, swiped, typed or clicked on this page. Restored or scripted scrolling isn't reading. */
+  const interacted = useRef(false);
+  /** After Mark unread, nothing on this page view records progress again: the reset stands until a new visit. */
+  const paused = useRef(false);
+  /** Set when the tracker unmounts (navigation, sign-out, account switch). */
+  const disposed = useRef(false);
+  /** Writes go out one at a time, in order, so an older save can't land after a newer reset. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const write = useCallback(
-    async (input: { percent?: number; resumePercent?: number; completed?: boolean }, options: { keepalive?: boolean } = {}) => {
-      const next = await saveReadingProgress(slug, input, options);
-      saved.current = { percent: next.percent, resumePercent: next.resumePercent };
-      return next;
+  const enqueue = useCallback(
+    (input: ProgressWrite, options: { background?: boolean } = {}) => {
+      const run = async () => {
+        // A background save that was waiting in line is dropped if the reader has
+        // since reset the article or this tracker has gone (e.g. account changed).
+        if (disposed.current || (options.background && paused.current)) return null;
+        const next = await saveReadingProgress(slug, input, accountRef.current);
+        if (!options.background || !paused.current) saved.current = { percent: next.percent, resumePercent: next.resumePercent };
+        return next;
+      };
+      const result = queue.current.then(run, run);
+      queue.current = result.catch(() => undefined);
+      return result;
     },
     [slug],
   );
@@ -86,25 +129,46 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
   const setCompleted = useCallback(
     (completed: boolean) => {
       const previous = statusRef.current;
-      if (!completed) markedUnreadThisVisit.current = true;
-      const resumePercent = position.current;
-      setStatus({ ...previous, completed, percent: completed ? 100 : resumePercent });
-      if (!completed) reached.current = resumePercent;
+      const wasPaused = paused.current;
       setSaving(true);
       setSaveError(null);
-      write({ completed, resumePercent })
-        .then((next) => setStatus(next))
-        .catch(() => {
-          setStatus(previous);
-          setSaveError(completed ? 'Could not mark this complete. Try again.' : 'Could not mark this unread. Try again.');
+      if (completed) {
+        setStatus({ ...previous, completed: true, percent: 100 });
+      } else {
+        // Mark unread is a full reset: 0% read, no resume point, and this page view stops
+        // tracking so the scroll position (below the article) can't put it straight back.
+        paused.current = true;
+        reached.current = 0;
+        saved.current = { percent: 0, resumePercent: 0 };
+        setResumeFrom(null);
+        setStatus({ percent: 0, resumePercent: 0, completed: false });
+      }
+      enqueue(completed ? { completed: true, resumePercent: position.current } : { completed: false })
+        .then((next) => {
+          if (next && !disposed.current) setStatus(next);
         })
-        .finally(() => setSaving(false));
+        .catch((error) => {
+          if (disposed.current) return;
+          paused.current = wasPaused;
+          setStatus(previous);
+          setSaveError(
+            error instanceof ProgressWriteError && error.status === 409
+              ? 'You are signed in to a different account now. Reload the page.'
+              : completed
+                ? 'Could not mark this complete. Try again.'
+                : 'Could not mark this unread. Try again.',
+          );
+        })
+        .finally(() => {
+          if (!disposed.current) setSaving(false);
+        });
     },
-    [statusRef, write],
+    [enqueue, statusRef],
   );
 
   // Measure the article body only, and decide when a read counts as finished.
   useEffect(() => {
+    disposed.current = false;
     const body = document.getElementById(ARTICLE_BODY_ID);
     const end = document.getElementById(ARTICLE_BODY_END_ID);
     if (!body || !end) return;
@@ -114,12 +178,14 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
     let activeSeconds = 0;
     let endDwellSeconds = 0;
     let ticks = 0;
-    let lastInteraction = Date.now();
+    let lastInteraction = 0;
     let frame = 0;
     let autoCompleting = false;
+    const tracking = () => interacted.current && !paused.current && !disposed.current;
 
     const measure = () => {
       frame = 0;
+      if (!tracking()) return;
       const rect = body.getBoundingClientRect();
       const next = measureBody({ top: rect.top, height: rect.height }, window.innerHeight);
       position.current = next.position;
@@ -129,11 +195,12 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
       }
     };
     const onScroll = () => {
-      lastInteraction = Date.now();
       if (!frame) frame = window.requestAnimationFrame(measure);
     };
     const onInteract = () => {
+      interacted.current = true;
       lastInteraction = Date.now();
+      onScroll();
     };
 
     const observer = new IntersectionObserver((entries) => {
@@ -145,32 +212,49 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
     observer.observe(body);
     observer.observe(end);
 
-    const flush = (keepalive = false) => {
+    const changed = () =>
+      reached.current > saved.current.percent + 1 || Math.abs(position.current - saved.current.resumePercent) >= 3;
+
+    const flush = () => {
+      if (!tracking() || !changed()) return;
       const percent = reached.current;
       const resumePercent = position.current;
-      const changed = percent > saved.current.percent + 1 || Math.abs(resumePercent - saved.current.resumePercent) >= 3;
-      if (!changed) return;
       saved.current = { percent: Math.max(percent, saved.current.percent), resumePercent };
-      write({ percent, resumePercent }, { keepalive }).catch(() => {
-        // A missed background save is retried on the next tick; nothing to show.
-        saved.current = { percent: 0, resumePercent: -10 };
+      enqueue({ percent, resumePercent }, { background: true }).catch(() => {
+        // Missed background save: try again on a later tick (a refused one just stops).
+        if (!paused.current) saved.current = { percent: 0, resumePercent: -10 };
       });
     };
 
+    /** Last save as the page goes away. Bypasses the queue (the page may not live to drain it) but
+     * not the checks: nothing after Mark unread or disposal, and the token still binds the account. */
+    const flushNow = () => {
+      if (!interacted.current || paused.current || !changed()) return;
+      const percent = reached.current;
+      const resumePercent = position.current;
+      saved.current = { percent: Math.max(percent, saved.current.percent), resumePercent };
+      saveReadingProgress(slug, { percent, resumePercent }, accountRef.current, { keepalive: true }).catch(() => undefined);
+    };
+
     const tick = () => {
+      if (disposed.current) return;
       const visible = document.visibilityState === 'visible';
-      if (visible && bodyOnScreen && Date.now() - lastInteraction < IDLE_AFTER_MS) activeSeconds += 1;
+      if (visible && bodyOnScreen && lastInteraction && Date.now() - lastInteraction < IDLE_AFTER_MS) activeSeconds += 1;
       endDwellSeconds = visible && endOnScreen ? endDwellSeconds + 1 : 0;
       ticks += 1;
 
       const current = statusRef.current;
       if (
         !autoCompleting &&
-        shouldAutoComplete({ endDwellSeconds, activeSeconds, readingTimeMinutes: readingTime, markedUnreadThisVisit: markedUnreadThisVisit.current, completed: current.completed })
+        tracking() &&
+        shouldAutoComplete({ endDwellSeconds, activeSeconds, readingTimeMinutes: readingTime, markedUnreadThisVisit: paused.current, completed: current.completed })
       ) {
         autoCompleting = true;
-        write({ completed: true, resumePercent: position.current })
-          .then((next) => setStatus(next))
+        enqueue({ completed: true, resumePercent: position.current }, { background: true })
+          .then((next) => {
+            if (next && !disposed.current) setStatus(next);
+            else autoCompleting = false;
+          })
           .catch(() => {
             autoCompleting = false;
           });
@@ -180,11 +264,12 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
     };
 
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flush(true);
+      if (document.visibilityState === 'hidden' && !disposed.current) flushNow();
     };
-    const onPageHide = () => flush(true);
+    const onPageHide = () => {
+      if (!disposed.current) flushNow();
+    };
 
-    frame = window.requestAnimationFrame(measure);
     const timer = window.setInterval(tick, TICK_MS);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
@@ -195,6 +280,10 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      // Leaving the page as the same reader: one last save, still token-bound.
+      // Account switches also land here; the old token makes the server refuse it.
+      flushNow();
+      disposed.current = true;
       if (frame) window.cancelAnimationFrame(frame);
       window.clearInterval(timer);
       observer.disconnect();
@@ -206,9 +295,8 @@ function Tracker({ slug, readingTime, initial, children }: { slug: string; readi
       window.removeEventListener('touchstart', onInteract);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
-      flush(true);
     };
-  }, [readingTime, statusRef, write]);
+  }, [enqueue, readingTime, slug, statusRef]);
 
   const dismissResume = useCallback(() => setResumeFrom(null), []);
   const value = useMemo<ProgressContext>(

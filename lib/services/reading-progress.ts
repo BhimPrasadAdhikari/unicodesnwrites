@@ -33,25 +33,47 @@ export async function getReadingStatuses(userId: string, slugs: string[]): Promi
   return statuses;
 }
 
-/** Records progress for the signed-in reader on one live article. Returns null if the article isn't live. */
+/**
+ * Records progress for the signed-in reader on one live article. Returns null
+ * if the article isn't live.
+ *
+ * `openedAt` is when the reader's page loaded its progress (server time, from
+ * the GET). A plain progress write from a page opened before the last Mark
+ * unread is stale (another tab, or a save already on its way) and is ignored,
+ * so it can't undo the reset. Mark complete and Mark unread always apply.
+ */
 export async function updateReadingProgress(
   userId: string,
   slug: string,
   input: ReadingProgressInput,
+  openedAt?: Date,
 ): Promise<ReadingStatus | null> {
   await connectDB();
   const post = await Post.findOne({ slug, ...livePostFilter() }).select('_id').lean();
   if (!post) return null;
+
   const update = buildProgressUpdate(input, new Date()) as UpdateQuery<IReadingProgress>;
-  const write = () =>
-    ReadingProgress.findOneAndUpdate({ user: userId, post: post._id }, update, { upsert: true, new: true }).lean();
+  const key = { user: userId, post: post._id };
+  const progressOnly = input.completed === undefined;
+  const filter =
+    progressOnly && openedAt
+      ? { ...key, $or: [{ resetAt: { $exists: false } }, { resetAt: null }, { resetAt: { $lte: openedAt } }] }
+      : key;
+  const write = () => ReadingProgress.findOneAndUpdate(filter, update, { upsert: true, new: true }).lean();
+
   let row;
   try {
     row = await write();
   } catch (error) {
-    // Two first writes can race to insert the row; the loser retries as an update.
     if ((error as { code?: number }).code !== 11000) throw error;
-    row = await write();
+    // Either two first writes raced to insert the row (retry as an update), or
+    // the row exists but was reset after this page opened (stale: leave it).
+    try {
+      row = await write();
+    } catch (retryError) {
+      if ((retryError as { code?: number }).code !== 11000 || !progressOnly) throw retryError;
+      row = await ReadingProgress.findOne(key).lean();
+    }
   }
   return toReadingStatus(row);
 }

@@ -9,7 +9,7 @@ export type ReadingStatusesState =
   | { kind: 'guest' }
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'ready'; items: Record<string, ReadingStatus> };
+  | { kind: 'ready'; items: Record<string, ReadingStatus>; writeToken?: string; openedAt?: string };
 
 const API = '/api/reading-progress';
 const EMPTY: ReadingStatusesState = { kind: 'ready', items: {} };
@@ -37,8 +37,8 @@ export function useReadingStatuses(slugs: string[]) {
       .then(async (response) => {
         if (response.status === 401) return setResult({ requestKey, state: { kind: 'guest' } });
         if (!response.ok) throw new Error(String(response.status));
-        const data = (await response.json()) as { items?: Record<string, ReadingStatus> };
-        setResult({ requestKey, state: { kind: 'ready', items: data.items ?? {} } });
+        const data = (await response.json()) as { items?: Record<string, ReadingStatus>; writeToken?: string; openedAt?: string };
+        setResult({ requestKey, state: { kind: 'ready', items: data.items ?? {}, writeToken: data.writeToken, openedAt: data.openedAt } });
       })
       .catch((error) => {
         if ((error as Error).name !== 'AbortError') setResult({ requestKey, state: { kind: 'error' } });
@@ -56,7 +56,7 @@ export function useReadingStatuses(slugs: string[]) {
   const update = useCallback((slug: string, next: ReadingStatus) => {
     setResult((previous) =>
       previous && previous.state.kind === 'ready'
-        ? { ...previous, state: { kind: 'ready', items: { ...previous.state.items, [slug]: next } } }
+        ? { ...previous, state: { ...previous.state, items: { ...previous.state.items, [slug]: next } } }
         : previous,
     );
   }, []);
@@ -64,10 +64,22 @@ export function useReadingStatuses(slugs: string[]) {
   return { state, retry, update, userId };
 }
 
-/** Sends one progress write for the signed-in reader. `keepalive` lets it finish while the page closes. */
+export class ProgressWriteError extends Error {
+  constructor(public status: number) {
+    super(String(status));
+  }
+}
+
+/**
+ * Sends one progress write for the signed-in reader. `account` is the write
+ * token and load time the page got with its progress; the server refuses the
+ * write (409) if the browser is now signed in as someone else.
+ * `keepalive` lets the request finish while the page closes.
+ */
 export async function saveReadingProgress(
   slug: string,
   input: ReadingProgressInput,
+  account: { writeToken: string; openedAt?: string },
   options: { keepalive?: boolean } = {},
 ) {
   const response = await fetch(API, {
@@ -76,9 +88,9 @@ export async function saveReadingProgress(
     credentials: 'same-origin',
     cache: 'no-store',
     keepalive: options.keepalive,
-    body: JSON.stringify({ slug, ...input }),
+    body: JSON.stringify({ slug, ...input, writeToken: account.writeToken, openedAt: account.openedAt }),
   });
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) throw new ProgressWriteError(response.status);
   const data = (await response.json()) as { status: ReadingStatus };
   return data.status;
 }
