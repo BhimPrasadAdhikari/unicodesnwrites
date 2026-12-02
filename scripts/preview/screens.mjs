@@ -154,6 +154,86 @@ async function checkArticle(page, dir, route) {
   return out;
 }
 
+/**
+ * Article navigation clicks with real pointer events (Playwright refuses a click an
+ * overlay would intercept). Runs on production (before) and this build (after).
+ */
+async function checkArticleNavigation(context, base, vpName) {
+  const route = '/blog/your-chatbot-writes-one-word-at-a-time';
+  const out = { route };
+  const inView = (page, id) => page.evaluate((hid) => {
+    const el = document.getElementById(hid);
+    if (!el) return null;
+    const top = el.getBoundingClientRect().top;
+    return { top: Math.round(top), ok: top >= 0 && top < window.innerHeight * 0.5 };
+  }, id);
+  const fresh = async () => {
+    const page = await context.newPage();
+    await page.goto(base + route, { waitUntil: 'networkidle', timeout: 45_000 }).catch(() => page.waitForLoadState('domcontentloaded'));
+    await page.waitForTimeout(800);
+    return page;
+  };
+  const attempt = async (name, fn) => {
+    const page = await fresh();
+    try {
+      out[name] = await fn(page);
+    } catch (error) {
+      out[name] = { ok: false, error: String(error.message || error).split('\n')[0].slice(0, 160) };
+    }
+    await page.close();
+  };
+
+  // 1. Contents: desktop side navigator, or the phone "In this article" sheet.
+  await attempt('contents', async (page) => {
+    const target = 'why-this-matters';
+    if (vpName === 'mobile') {
+      await page.getByRole('button', { name: 'Open table of contents' }).click({ timeout: 5000 });
+      await page.getByRole('dialog', { name: 'Article table of contents' }).getByRole('button', { name: /Why this matters/ }).click({ timeout: 5000 });
+    } else {
+      await page.locator('aside').getByRole('button', { name: /Why this matters/ }).first().click({ timeout: 5000 });
+    }
+    await page.waitForTimeout(2500);
+    const pos = await inView(page, target);
+    const dialogOpen = await page.getByRole('dialog', { name: 'Article table of contents' }).count();
+    return { ok: Boolean(pos?.ok) && dialogOpen === 0, headingTop: pos?.top ?? null, hash: new URL(page.url()).hash, dialogOpen };
+  });
+
+  // 2. Next in this series (old series card on production, closing section on this build).
+  await attempt('nextArticle', async (page) => {
+    const closing = page.locator('section[aria-labelledby="article-next-heading"] a[href^="/blog/"]');
+    const link = (await closing.count()) ? closing.first() : page.locator('#blog-post-shell a[href^="/blog/"]', { hasText: /^NEXT/ }).first();
+    const href = await link.getAttribute('href');
+    await link.scrollIntoViewIfNeeded();
+    await Promise.all([page.waitForURL((u) => u.pathname === href, { timeout: 15000 }), link.click({ timeout: 5000 })]);
+    return { ok: new URL(page.url()).pathname === href, href, landed: new URL(page.url()).pathname };
+  });
+
+  // 3. The article's own video: Play loads the player in place.
+  await attempt('playVideo', async (page) => {
+    const play = page.locator('#blog-post-shell button[aria-label^="Play video"]:not([tabindex="-1"])').first();
+    await play.scrollIntoViewIfNeeded();
+    await play.click({ timeout: 5000 });
+    const frame = page.locator('#blog-post-shell iframe[src*="youtube-nocookie.com/embed/"]').first();
+    await frame.waitFor({ timeout: 5000 });
+    return { ok: true, src: ((await frame.getAttribute('src')) || '').replace(/\?.*/, '') };
+  });
+
+  // 4. Next video (this build only): lands on that part of the series page.
+  await attempt('nextVideo', async (page) => {
+    const link = page.locator('section[aria-labelledby="article-next-heading"] a[href^="/videos/"]').first();
+    if (!(await link.count())) return { ok: null, note: 'no next-video link on this page' };
+    const href = await link.getAttribute('href');
+    await link.scrollIntoViewIfNeeded();
+    await Promise.all([page.waitForURL((u) => u.pathname === href.split('#')[0], { timeout: 15000 }), link.click({ timeout: 5000 })]);
+    await page.waitForTimeout(1500);
+    const anchor = href.split('#')[1];
+    const pos = anchor ? await inView(page, anchor) : null;
+    return { ok: Boolean(pos?.ok), href, landed: new URL(page.url()).pathname + new URL(page.url()).hash, partTop: pos?.top ?? null };
+  });
+
+  return out;
+}
+
 async function capture(base, label) {
   const { chromium } = await import('@playwright/test');
   const picks = await discover();
@@ -220,6 +300,9 @@ async function capture(base, label) {
       console.log(`${label} ${vpName.padEnd(7)} ${String(row.inView).padEnd(5)} ${String(row.firstTop).padStart(5)}  ${route}  ${row.what || row.error || ''}`);
       await page.close();
     }
+    report.navigation = report.navigation || {};
+    report.navigation[vpName] = await checkArticleNavigation(context, base, vpName).catch((error) => ({ error: String(error.message || error).slice(0, 200) }));
+    console.log(`${label} ${vpName} navigation`, JSON.stringify(report.navigation[vpName]));
     await context.close();
   }
   await browser.close();
@@ -258,6 +341,15 @@ function summary() {
     `- Mobile first Tab: ${after.results['mobile /']?.firstTab ?? '—'}`,
     `- Mobile menu button: ${after.results['mobile /']?.mobileMenuButton ?? '—'}, opens: ${after.results['mobile /']?.mobileMenuOpens ?? '—'}`,
     '',
+    '### Article navigation clicks (`/blog/your-chatbot-writes-one-word-at-a-time`)',
+    '',
+    '| Viewport | Control | Before (production) | After (this build) |',
+    '|---|---|---|---|',
+    ...['desktop', 'mobile'].flatMap((vp) => ['contents', 'nextArticle', 'playVideo', 'nextVideo'].map((k) => {
+      const fmt = (r) => { const v = r?.navigation?.[vp]?.[k]; if (!v) return '—'; const { ok, ...rest } = v; return `${ok === true ? '✅' : ok === null ? '·' : '❌'} ${JSON.stringify(rest).replace(/\|/g, '/')}`; };
+      return `| ${vp} | ${k} | ${fmt(before)} | ${fmt(after)} |`;
+    })),
+    '',
     '### Article checks (after)',
     '',
     '| Viewport | Article | Checks |',
@@ -266,6 +358,19 @@ function summary() {
   ];
   fs.writeFileSync(path.join(OUT, 'summary.md'), lines.join('\n') + '\n');
   console.log(lines.join('\n'));
+}
+
+if (args.includes('--assert-navigation')) {
+  const after = JSON.parse(fs.readFileSync(path.join(OUT, 'after', 'report.json'), 'utf8'));
+  const failures = Object.entries(after.navigation || {}).flatMap(([vp, checks]) =>
+    checks?.error ? [`${vp}: ${checks.error}`] : Object.entries(checks).filter(([, v]) => v && typeof v === 'object' && v.ok === false).map(([k, v]) => `${vp} ${k}: ${JSON.stringify(v)}`));
+  if (!after.navigation) failures.push('no navigation results');
+  if (failures.length) {
+    console.error(['Article navigation failures:', ...failures].join(String.fromCharCode(10)));
+    process.exit(1);
+  }
+  console.log('Article navigation: all clicks passed');
+  process.exit(0);
 }
 
 if (args.includes('--summary')) {

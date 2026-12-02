@@ -62,8 +62,16 @@ jobs:
           npx tsx scripts/seed-video-series.ts --apply
 
       - name: Build
-        timeout-minutes: 15
-        run: npm run build
+        timeout-minutes: 25
+        # next/font downloads Google Fonts CSS during the build; a flaky response there
+        # fails with "An error occurred in `next/font`" (loader.js TypeError), so retry.
+        run: |
+          for attempt in 1 2 3; do
+            if npm run build; then exit 0; fi
+            echo "::warning::Build attempt $attempt failed; retrying in 20s"
+            sleep 20
+          done
+          exit 1
 
       - name: Start preview server
         run: |
@@ -90,6 +98,9 @@ jobs:
           node scripts/preview/screens.mjs --summary || true
           if [ -f screens/summary.md ]; then cat screens/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
           cp next.log screens/next.log 2>/dev/null || true
+
+      - name: Navigation clicks must pass on this build
+        run: node scripts/preview/screens.mjs --assert-navigation
 
       - name: Upload screenshots
         if: always()
