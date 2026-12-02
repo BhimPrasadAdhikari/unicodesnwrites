@@ -28,7 +28,7 @@ export function CourseCard({ course }: CourseCardProps) {
       href={`/courses/${course.slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/40"
     >
-      <div className="relative aspect-[2/1] overflow-hidden border-b border-border">
+      <div className="relative aspect-[2/1] overflow-hidden border-b border-border lg:aspect-[3/1]">
         {course.coverImage ? (
           <Image src={course.coverImage} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover" unoptimized />
         ) : (
