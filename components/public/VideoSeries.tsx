@@ -18,7 +18,7 @@ export function VideoPartList({ series, now = new Date() }: { series: VideoSerie
     <ol className="grid gap-x-8 gap-y-12 md:grid-cols-2">
       {series.parts.map((part) =>
         isPartReleased(part, now) ? (
-          <li key={`${part.part}-${part.videoId}`} className="flex flex-col gap-4">
+          <li key={`${part.part}-${part.videoId}`} id={`part-${part.part}`} className="flex scroll-mt-24 flex-col gap-4">
             <LiteYouTube videoId={part.videoId} title={`Part ${part.part}: ${part.title}`} />
             <div>
               <p className="text-eyebrow text-primary">Part {part.part}</p>
@@ -37,7 +37,8 @@ export function VideoPartList({ series, now = new Date() }: { series: VideoSerie
         ) : (
           <li
             key={`${part.part}-${part.videoId}`}
-            className="flex flex-col justify-center rounded-2xl border border-dashed border-border p-6"
+            id={`part-${part.part}`}
+            className="flex scroll-mt-24 flex-col justify-center rounded-2xl border border-dashed border-border p-6"
           >
             <p className="text-eyebrow text-muted-foreground">Part {part.part}</p>
             <h2 className="mt-1 font-serif text-2xl font-medium tracking-[-0.02em]">{part.title}</h2>

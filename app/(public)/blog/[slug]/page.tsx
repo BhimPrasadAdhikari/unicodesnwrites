@@ -24,8 +24,7 @@ import { livePostFilter } from '@/lib/utils/post-visibility';
 import { ArticleVideoCard } from '@/components/public/ArticleVideoCard';
 import { ArticleNextSection } from '@/components/public/ArticleNextSection';
 import { listPublishedVideoSeries } from '@/lib/services/video-series';
-import { findPartForPost, isPartReleased, videoSeriesPath } from '@/lib/utils/video-series';
-import { splitWatchItSection } from '@/lib/utils/article-video';
+import { resolveArticleVideo, splitWatchItSection } from '@/lib/utils/article-video';
 
 export async function generateMetadata({
   params,
@@ -146,38 +145,13 @@ export default async function BlogPostPage({
 
   const { body: articleBody, videoId: watchItVideoId, videoTitle: watchItVideoTitle } = splitWatchItSection(post.content || '');
   const tocHeadings = extractMarkdownHeadings(articleBody);
-  const videoSeriesList = await listPublishedVideoSeries();
-  const now = new Date();
-  // The article's own video: the one its "Watch it" section links to, matched to
-  // its video series when it belongs to one; otherwise the keyword match.
-  const linkedVideo = watchItVideoId
-    ? videoSeriesList
-        .flatMap((series) => series.parts.map((part) => ({ series, part })))
-        .find(({ part }) => part.videoId === watchItVideoId && isPartReleased(part, now)) ?? null
-    : null;
-  const relatedVideo = linkedVideo ?? (watchItVideoId ? null : findPartForPost(videoSeriesList, {
-    title: post.title,
-    tags: Array.isArray(post.tags) ? post.tags : [],
-    excerpt: post.excerpt,
-  }, now));
-  const articleVideo = relatedVideo
-    ? {
-        videoId: relatedVideo.part.videoId,
-        title: `Part ${relatedVideo.part.part}: ${relatedVideo.part.title}`,
-        seriesTitle: relatedVideo.series.title,
-        seriesHref: videoSeriesPath(relatedVideo.series.slug),
-      }
-    : watchItVideoId
-      ? { videoId: watchItVideoId, title: watchItVideoTitle || post.title }
-      : null;
-  // The video part that follows this article's video, if it is already out.
-  const nextVideo = relatedVideo
-    ? (() => {
-        const parts = [...relatedVideo.series.parts].sort((a, b) => a.part - b.part);
-        const following = parts.find((part) => part.part > relatedVideo.part.part);
-        return following && isPartReleased(following, now)
-          ? { videoId: following.videoId, title: `Part ${following.part}: ${following.title}`, seriesTitle: relatedVideo.series.title, href: videoSeriesPath(relatedVideo.series.slug) }
-          : null;
+  const { articleVideo, nextVideo } = resolveArticleVideo({
+    watchItVideoId,
+    watchItVideoTitle,
+    seriesList: await listPublishedVideoSeries(),
+    post: { title: post.title, tags: Array.isArray(post.tags) ? post.tags : [], excerpt: post.excerpt },
+    fallbackTitle: post.title,
+  });
       })()
     : null;
   const structuredData = {
