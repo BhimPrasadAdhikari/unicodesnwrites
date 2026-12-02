@@ -152,8 +152,6 @@ export default async function BlogPostPage({
     post: { title: post.title, tags: Array.isArray(post.tags) ? post.tags : [], excerpt: post.excerpt },
     fallbackTitle: post.title,
   });
-      })()
-    : null;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
