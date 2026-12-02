@@ -21,7 +21,7 @@ export default function CommentForm({ postSlug }: { postSlug: string }) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border p-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">Sign in to join the discussion.</p>
-        <Button asChild>
+        <Button variant="primary" asChild>
           <Link href={`/login?from=${encodeURIComponent(`/blog/${postSlug}#comments`)}`}>Sign in</Link>
         </Button>
       </div>
