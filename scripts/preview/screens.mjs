@@ -109,6 +109,51 @@ function routeList(picks) {
 
 const fileName = (route) => (route === '/' ? 'home' : route.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '_')) + '.png';
 
+/** Article layout checks on this build: header, video card playback, Discussion sign-in, closing Next section. */
+async function checkArticle(page, dir, route) {
+  const out = {};
+  const shell = page.locator('#blog-post-shell');
+  out.watchItHeading = await shell.locator('h2', { hasText: /^Watch it$/ }).count();
+  out.citeButton = await page.getByText('Cite this post').count();
+  out.seriesCard = await page.getByText(/^Blog Series$/i).count();
+  out.headerMeta = await shell.locator('header').evaluate((h) => /\bviews\b|min read|part \d+ of \d+/i.test(h.textContent || ''));
+  out.byline = await shell.getByText(/^By .+ · Published/).count();
+  const play = shell.locator('button[aria-label^="Play video"]:not([tabindex="-1"])').first();
+  out.videoCard = (await play.count()) > 0;
+  if (out.videoCard) {
+    out.iframesBeforePlay = await shell.locator('iframe').count();
+    await play.focus();
+    await page.keyboard.press('Enter');
+    const frame = shell.locator('iframe').first();
+    await frame.waitFor({ timeout: 5000 }).catch(() => {});
+    const src = (await frame.getAttribute('src').catch(() => null)) || '';
+    out.playLoadsNocookie = src.includes('youtube-nocookie.com/embed/');
+    out.playCaptionsOn = src.includes('cc_load_policy=1');
+  }
+  const signIn = page.locator('#comments a', { hasText: /^Sign in$/ }).first();
+  await signIn.waitFor({ timeout: 8000 }).catch(() => {});
+  if (await signIn.count()) {
+    out.signInHref = await signIn.getAttribute('href');
+    out.signInPrimary = /\bbg-primary\b/.test((await signIn.getAttribute('class')) || '');
+    await signIn.focus();
+    out.signInFocusable = await signIn.evaluate((a) => document.activeElement === a);
+  }
+  const next = page.locator('#article-next-heading');
+  out.nextSection = (await next.count()) > 0;
+  if (out.nextSection) {
+    out.nextLinks = await page.locator('section[aria-labelledby="article-next-heading"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    out.nextAfterComments = await page.evaluate(() => {
+      const c = document.getElementById('comments');
+      const n = document.getElementById('article-next-heading');
+      return Boolean(c && n && (c.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+  }
+  await page.locator(out.nextSection ? '#article-next-heading' : '#comments').first().scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(dir, fileName(route).replace(/\.png$/, '_end.png')), fullPage: false });
+  return out;
+}
+
 async function capture(base, label) {
   const { chromium } = await import('@playwright/test');
   const picks = await discover();
@@ -143,6 +188,10 @@ async function capture(base, label) {
         row.what = found?.what ?? 'NONE';
         row.inView = found ? found.top + 40 <= vp.viewport.height : false;
         await page.screenshot({ path: path.join(dir, fileName(route)), fullPage: false });
+
+        if (label === 'after' && /^\/blog\/(?!series)[^/]+$/.test(route)) {
+          row.article = await checkArticle(page, dir, route);
+        }
 
         if (route === '/') {
           await page.keyboard.press('Tab');
@@ -208,6 +257,12 @@ function summary() {
     `- Desktop first Tab: ${after.results['desktop /']?.firstTab ?? '—'}`,
     `- Mobile first Tab: ${after.results['mobile /']?.firstTab ?? '—'}`,
     `- Mobile menu button: ${after.results['mobile /']?.mobileMenuButton ?? '—'}, opens: ${after.results['mobile /']?.mobileMenuOpens ?? '—'}`,
+    '',
+    '### Article checks (after)',
+    '',
+    '| Viewport | Article | Checks |',
+    '|---|---|---|',
+    ...Object.values(after.results).filter((r) => r.article).map((r) => `| ${r.viewport} | \`${r.route}\` | ${Object.entries(r.article).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(' ') : v}`).join(', ')} |`),
   ];
   fs.writeFileSync(path.join(OUT, 'summary.md'), lines.join('\n') + '\n');
   console.log(lines.join('\n'));
