@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Github, Linkedin } from 'lucide-react';
 
+import { buttonVariants } from '@/components/ui/Button';
 import { SiteIcon } from '@/components/ui/SiteIcon';
 import { Lockup } from '@/components/ui/Logo';
 import { Container } from '@/components/ui/Section';
@@ -62,7 +63,7 @@ export function Footer() {
           <div className="max-w-sm">
             <Link href="/" aria-label="unicodesnwrites home"><Lockup size={36} /></Link>
             <p className="mt-5 text-[15px] leading-7 text-muted-foreground">{siteConfig.description}</p>
-            <Link href="/newsletter" className="mt-5 inline-flex items-center gap-2 text-[15px] font-medium underline decoration-primary decoration-2 underline-offset-4 hover:text-primary">
+            <Link href="/newsletter" className={`mt-5 gap-2 ${buttonVariants({ variant: 'primary' })}`}>
               <SiteIcon kind="newsletter" size={20} /> Get the free newsletter
             </Link>
           </div>

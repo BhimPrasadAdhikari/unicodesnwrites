@@ -61,6 +61,13 @@ jobs:
           npx tsx scripts/preview/seed-from-public.ts
           npx tsx scripts/seed-video-series.ts --apply
 
+      - name: Add synthetic reader accounts (throwaway DB only)
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "PREVIEW_READER_PASSWORD=$password" >> "$GITHUB_ENV"
+          PREVIEW_READER_PASSWORD="$password" npx tsx scripts/preview/seed-readers.ts
+
       - name: Build
         timeout-minutes: 25
         # next/font downloads Google Fonts CSS during the build; a flaky response there
@@ -92,15 +99,37 @@ jobs:
         timeout-minutes: 10
         run: node scripts/preview/screens.mjs --base http://127.0.0.1:3100 --label after
 
+      - name: Site polish visuals (before = production)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node scripts/preview/reading-progress-e2e.mjs --visuals --base https://www.unicodesnwrites.tech --label before
+
+      - name: Site polish visuals (after = this build)
+        timeout-minutes: 8
+        run: node scripts/preview/reading-progress-e2e.mjs --visuals --base http://127.0.0.1:3100 --label after
+
+      - name: Reading progress (guest + two synthetic accounts)
+        id: progress
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node scripts/preview/reading-progress-e2e.mjs --progress --base http://127.0.0.1:3100
+
       - name: Summary
         if: always()
         run: |
           node scripts/preview/screens.mjs --summary || true
+          node scripts/preview/reading-progress-e2e.mjs --summary || true
           if [ -f screens/summary.md ]; then cat screens/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
           cp next.log screens/next.log 2>/dev/null || true
 
       - name: Navigation clicks must pass on this build
         run: node scripts/preview/screens.mjs --assert-navigation
+
+      - name: Reading progress checks must pass on this build
+        if: steps.progress.outcome != 'success'
+        run: |
+          echo "::error::Reading progress checks failed; see the job summary"
+          exit 1
 
       - name: Upload screenshots
         if: always()

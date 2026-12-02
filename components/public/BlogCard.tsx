@@ -5,6 +5,7 @@ import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
 import { glyphFor } from '@/components/ui/Glyph';
 import { iconForGlyph, PLAIN_TOPIC, SiteIcon } from '@/components/ui/SiteIcon';
 import { ObjectId } from 'mongodb';
+import { ReadingStatusBadge } from '@/components/public/ReadingStatus';
 
 interface BlogCardProps {
   post: {
@@ -53,7 +54,10 @@ export default function BlogCard({ post, variant = 'horizontal' }: BlogCardProps
             )}
           </div>
           <div className="flex flex-1 flex-col gap-2.5 p-5">
-            <p className="font-mono text-[12px] tracking-[0.06em] text-muted-foreground">{metaLabel(post)}</p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] tracking-[0.06em] text-muted-foreground">
+              {metaLabel(post)}
+              <ReadingStatusBadge slug={post.slug} />
+            </p>
             <h2 className="line-clamp-3 font-serif text-[21px] font-medium leading-[1.2] tracking-[-0.01em] text-foreground group-hover:text-primary">
               {post.title}
             </h2>
@@ -76,7 +80,10 @@ export default function BlogCard({ post, variant = 'horizontal' }: BlogCardProps
           )}
         </span>
         <span className="flex min-w-0 flex-col gap-2">
-          <span className="font-mono text-[12px] tracking-[0.06em] text-muted-foreground">{metaLabel(post)}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] tracking-[0.06em] text-muted-foreground">
+            {metaLabel(post)}
+            <ReadingStatusBadge slug={post.slug} />
+          </span>
           <h2 className="font-serif text-[clamp(1.25rem,2vw,1.5625rem)] font-medium leading-[1.2] tracking-[-0.01em] text-foreground group-hover:text-primary">
             {post.title}
           </h2>

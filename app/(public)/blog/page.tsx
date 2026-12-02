@@ -2,6 +2,7 @@ import { connectDB } from '@/lib/db/connection';
 import { Post, IPost } from '@/lib/models/Post';
 import { ISeries, Series } from '@/lib/models/Series';
 import BlogCard from '@/components/public/BlogCard';
+import { ReadingStatusProvider } from '@/components/public/ReadingStatus';
 import SeriesCard from '@/components/public/SeriesCard';
 import { User } from '@/lib/models/User';
 import Link from 'next/link';
@@ -178,6 +179,7 @@ export default async function BlogPage({
                   No articles found. Try a different word or another topic.
                 </div>
               ) : (
+                <ReadingStatusProvider slugs={pagedItems.flatMap((item) => (item.type === 'series' ? [] : [(item.data as IPost).slug]))}>
                 <div className="mb-10 flex flex-col">
                   {pagedItems.map((item) =>
                     item.type === 'series' ? (
@@ -189,6 +191,7 @@ export default async function BlogPage({
                     )
                   )}
                 </div>
+                </ReadingStatusProvider>
               )}
 
               {/* Pagination */}

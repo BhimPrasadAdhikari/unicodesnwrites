@@ -34,7 +34,7 @@ export async function CoursesAndTools() {
   return (
     <section id="learn" className="pb-20 pt-4 sm:pb-24">
       <Container className="flex flex-col gap-7">
-        <SectionHeading icon="learning" eyebrow="Learn & build" title="Courses and guides" href="/products" linkLabel="Visit the shop" />
+        <SectionHeading icon="learning" eyebrow="Learn & build" title="Courses and guides" href="/products" linkLabel="Visit the shop" linkVariant="primary" />
         <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
           {course ? (
             <Link

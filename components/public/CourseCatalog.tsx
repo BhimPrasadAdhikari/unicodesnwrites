@@ -41,7 +41,7 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
       </div>
 
       {filtered.length ? (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((course) => <CourseCard key={course.slug} course={course} />)}
         </div>
       ) : (

@@ -41,6 +41,9 @@ jobs:
 
       - name: Article video regression
         run: npm run test:article-video
+
+      - name: Reading progress regression
+        run: npm run test:reading-progress
       
       # - name: Run tests
       #   run: npm test

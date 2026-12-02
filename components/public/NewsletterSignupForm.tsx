@@ -27,7 +27,8 @@ interface NewsletterSignupFormProps {
     | 'import'
     | 'api'
     | 'newsletter-page';
-  variant?: 'inline' | 'card' | 'minimal';
+  /** compact: email and Subscribe on one row when there's room, stacked on phones; no name field. */
+  variant?: 'inline' | 'card' | 'minimal' | 'compact';
   className?: string;
   /** Called immediately after a successful subscription — useful for popups */
   onSubscribeSuccess?: () => void;
@@ -174,7 +175,7 @@ export default function NewsletterSignupForm({
 
   return (
     <div ref={containerRef} className={`${variant === 'card' ? '' : ''} ${className}`}>
-      {variant !== 'minimal' && (
+      {variant !== 'minimal' && variant !== 'compact' && (
         <div className="mb-6">
             <h3 className="font-serif text-2xl font-medium">Get the free newsletter</h3>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -183,7 +184,8 @@ export default function NewsletterSignupForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className={variant === 'compact' ? 'space-y-2' : 'space-y-4'}>
+        <div className={variant === 'compact' ? 'flex flex-col gap-2 sm:flex-row sm:items-start' : 'space-y-4'}>
         {variant === 'card' && (
              <div>
              <label htmlFor={`${formId}-name`} className="sr-only">Name (Optional)</label>
@@ -201,7 +203,7 @@ export default function NewsletterSignupForm({
            </div>
         )}
        
-        <div>
+        <div className={variant === 'compact' ? 'min-w-0 sm:flex-1' : undefined}>
           <label htmlFor={`${formId}-email`} className="sr-only">Email</label>
           <div className="relative">
             <input
@@ -224,7 +226,7 @@ export default function NewsletterSignupForm({
           )}
         </div>
 
-        {status === 'error' && (
+        {status === 'error' && variant !== 'compact' && (
           <Alert variant="destructive" className="gap-2 p-3">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{message}</span>
@@ -234,7 +236,7 @@ export default function NewsletterSignupForm({
         <button
           type="submit"
           disabled={status === 'loading'}
-          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 font-medium text-primary-foreground transition-colors duration-300 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2 hover:bg-primary/90"
+          className={`flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 font-medium text-primary-foreground transition-colors duration-300 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 ${variant === 'compact' ? 'sm:w-auto sm:shrink-0 sm:px-5' : ''}`}
         >
           {status === 'loading' ? (
             <>
@@ -248,8 +250,16 @@ export default function NewsletterSignupForm({
             </>
           )}
         </button>
+        </div>
+
+        {status === 'error' && variant === 'compact' && (
+          <Alert variant="destructive" className="gap-2 p-3">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>{message}</span>
+          </Alert>
+        )}
         
-        <p className="mt-3 text-[13px] text-muted-foreground">
+        <p className={variant === 'compact' ? 'text-[12px] text-muted-foreground' : 'mt-3 text-[13px] text-muted-foreground'}>
             Double opt-in: one email to confirm, then nothing until there&apos;s something worth reading. Unsubscribe any time.
         </p>
       </form>
