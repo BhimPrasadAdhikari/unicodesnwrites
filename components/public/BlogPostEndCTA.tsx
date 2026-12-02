@@ -7,9 +7,9 @@ import NewsletterSignupForm from './NewsletterSignupForm';
 /**
  * BlogPostEndCTA
  *
- * Replaces the minimal newsletter form at the end of every blog post with a
- * more engaging card that capitalises on the post-completion state.
- * Uses the existing NewsletterSignupForm (card variant) for full form logic.
+ * Compact newsletter card at the end of every article: a short heading, then
+ * the email field and Subscribe on one row when there's room (stacked on
+ * phones). Uses NewsletterSignupForm for all form logic and the double opt-in.
  */
 export default function BlogPostEndCTA() {
   return (
@@ -18,23 +18,17 @@ export default function BlogPostEndCTA() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
-      className="mt-16 rounded-3xl border border-border bg-card p-6 sm:p-8"
+      className="mt-12 rounded-2xl border border-border bg-card p-4 sm:p-5"
+      data-testid="article-subscribe"
     >
-      <div className="mb-5 flex items-start gap-4">
-        <SiteIcon kind="newsletter" size={40} className="mt-1 shrink-0 text-foreground" />
-        <div>
-          <p className="text-eyebrow text-primary">You made it to the end</p>
-          <h2 className="mt-2 font-serif text-[26px] font-medium leading-[1.15] text-foreground">
-            Get one helpful email when there&apos;s something new.
-          </h2>
-        </div>
+      <div className="mb-3 flex items-center gap-3">
+        <SiteIcon kind="newsletter" size={28} className="shrink-0 text-foreground" />
+        <h2 className="font-serif text-[19px] font-medium leading-[1.25] text-foreground sm:text-[21px]">
+          Get one helpful email when there&apos;s something new.
+        </h2>
       </div>
 
-      <p className="mb-6 max-w-lg text-[15px] leading-[1.6] text-muted-foreground">
-        New articles, courses and guides. It&apos;s free. You&apos;ll get a quick email to confirm, and you can unsubscribe any time.
-      </p>
-
-      <NewsletterSignupForm source="blog-post-end" variant="card" />
+      <NewsletterSignupForm source="blog-post-end" variant="compact" />
     </motion.div>
   );
 }

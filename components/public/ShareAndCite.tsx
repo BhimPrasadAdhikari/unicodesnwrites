@@ -1,7 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { Check, Copy, Link2, Share2 } from "lucide-react"
+import { Check, Copy, Link2, Mail, Share2 } from "lucide-react"
+
+import { buttonVariants } from "@/components/ui/Button"
 
 interface ShareAndCiteProps {
   url: string
@@ -101,16 +103,17 @@ export default function ShareAndCite({ url, title, author, publishedAt, slug, re
       </div>
 
       {replyEmail ? (
-        <p className="mt-5 text-sm text-muted-foreground">
-          Spotted a mistake or have a question?{" "}
+        <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            Spotted a mistake or have a question? I read every email and fix posts when readers catch something.
+          </p>
           <a
             href={`mailto:${replyEmail}?subject=${encodeURIComponent(`Re: ${title}`)}`}
-            className="font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4"
+            className={`shrink-0 gap-2 ${buttonVariants({ variant: "primary" })}`}
           >
-            Reply by email
+            <Mail className="h-4 w-4" aria-hidden="true" /> Reply by email
           </a>
-          ; I read every one and fix posts when readers catch something.
-        </p>
+        </div>
       ) : null}
 
       {showCitation ? (

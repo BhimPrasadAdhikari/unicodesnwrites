@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { PenMark } from '@/components/motion/PenMark';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonVariants } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Section';
 import { glyphFor } from '@/components/ui/Glyph';
 import { iconForGlyph, PLAIN_TOPIC, SiteIconCell } from '@/components/ui/SiteIcon';
@@ -90,7 +90,8 @@ export async function PublicationHero() {
               <p className="mt-5 line-clamp-3 font-serif text-[17px] leading-[1.6] text-muted-foreground sm:text-lg">{desk.excerpt}</p>
             ) : null}
             <div className="mt-5 flex items-end justify-end">
-              <span className="text-sm font-medium underline decoration-primary decoration-2 underline-offset-4">
+              {/* Looks like a button; the whole card is the one link. */}
+              <span className={buttonVariants({ variant: 'primary' })}>
                 Read it{desk.readingTime ? ` · ${desk.readingTime} min` : ''}
               </span>
             </div>

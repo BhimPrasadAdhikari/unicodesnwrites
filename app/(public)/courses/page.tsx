@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 
 import { PageLead } from '@/components/public/PageLead';
 import { CourseCatalog } from '@/components/public/CourseCatalog';
-import { FeaturedVideoSeries } from '@/components/public/VideoSeries';
-import { listPublishedVideoSeries } from '@/lib/services/video-series';
 import { Container } from '@/components/ui/Section';
 import { listPublishedCourses } from '@/lib/services/course-platform';
 import { siteConfig } from '@/lib/config/site.config';
@@ -17,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CoursesPage() {
-  const [courses, videoSeries] = await Promise.all([listPublishedCourses().catch(() => []), listPublishedVideoSeries()]);
+  const courses = await listPublishedCourses().catch(() => []);
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -42,9 +40,6 @@ export default async function CoursesPage() {
           meta="SHORT LESSONS · QUICK QUIZZES · YOUR OWN NOTES"
         />
         <CourseCatalog courses={courses} />
-        <div className="mt-16 empty:hidden">
-          <FeaturedVideoSeries seriesList={videoSeries} />
-        </div>
       </Container>
     </div>
   );

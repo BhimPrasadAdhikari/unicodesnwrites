@@ -7,8 +7,7 @@ import { Series } from '@/lib/models/Series';
 import { Post, IPost } from '@/lib/models/Post';
 import { User } from '@/lib/models/User';
 import { Section, Container } from '@/components/ui/Section';
-import SeriesProgressSummary from '@/components/public/SeriesProgressSummary';
-import SeriesPartCompletion from '@/components/public/SeriesPartCompletion';
+import { ReadingStatusBadge, ReadingStatusProvider, SeriesProgressSummary } from '@/components/public/ReadingStatus';
 import { glyphFor } from '@/components/ui/Glyph';
 import { iconForGlyph, PLAIN_TOPIC, SiteIconCell } from '@/components/ui/SiteIcon';
 import { format } from 'date-fns';
@@ -66,6 +65,7 @@ export default async function SeriesHubPage({
   const totalReadingTime = posts.reduce((acc, p) => acc + (p.readingTime ?? 0), 0);
 
   return (
+    <ReadingStatusProvider slugs={posts.map((post) => post.slug)}>
     <div className="min-h-screen">
       <Section className="pb-20 pt-6 md:pt-10">
         <Container>
@@ -115,7 +115,7 @@ export default async function SeriesHubPage({
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] uppercase tracking-[0.06em] text-muted-foreground">
                         {post.readingTime ? <span>{post.readingTime} min</span> : null}
                         {post.publishedAt ? <span>· {format(new Date(post.publishedAt), 'MMM d, yyyy')}</span> : null}
-                        <SeriesPartCompletion postSlug={post.slug} />
+                        <ReadingStatusBadge slug={post.slug} />
                       </span>
                     </span>
                     <span className="col-start-2 text-sm font-medium underline decoration-primary decoration-2 underline-offset-4 sm:col-start-auto sm:self-center">
@@ -135,5 +135,6 @@ export default async function SeriesHubPage({
         </Container>
       </Section>
     </div>
+    </ReadingStatusProvider>
   );
 }

@@ -106,7 +106,7 @@ export async function LatestBlogPosts() {
   return (
     <section id="writing" className="py-16 sm:py-20">
       <Container className="flex flex-col gap-7">
-        <SectionHeading icon="articles" eyebrow="New articles" title="Start with these" href="/blog" linkLabel="See all articles" />
+        <SectionHeading icon="articles" eyebrow="New articles" title="Start with these" href="/blog" linkLabel="See all articles" linkVariant="primary" />
         {items.length > 0 ? (
           <WritingList items={items.map(toWritingItem)} />
         ) : (

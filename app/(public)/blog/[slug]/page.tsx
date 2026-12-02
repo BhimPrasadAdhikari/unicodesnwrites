@@ -6,7 +6,7 @@ import { Post, IPost } from '@/lib/models/Post';
 import { Series } from '@/lib/models/Series';
 import { User } from '@/lib/models/User';
 import BlogContent from '@/components/public/BlogContent';
-import BlogReadingProgress from '@/components/public/BlogReadingProgress';
+import { ArticleProgressProvider, ARTICLE_BODY_END_ID, ARTICLE_BODY_ID, ReadingProgressCard, ResumeReading } from '@/components/public/ArticleReadingProgress';
 import AnalyticsTracker from '@/components/analytics/AnalyticsTracker';
 import { Metadata } from 'next';
 import Image from 'next/image';
@@ -183,6 +183,7 @@ export default async function BlogPostPage({
             </div>
           </aside>
 
+          <ArticleProgressProvider slug={post.slug} readingTime={post.readingTime}>
           <article id="blog-post-shell" className="mx-auto min-w-0 max-w-[820px] flex-1">
             <AnalyticsTracker
               event="blog_view"
@@ -222,11 +223,17 @@ export default async function BlogPostPage({
 
             <ArticleSummaryCard postSlug={post.slug} />
 
-            <BlogContent
-              content={articleBody}
-              readingTime={post.readingTime}
-              storageKey={post.slug}
-            />
+            <ResumeReading />
+
+            {/* Reading progress measures this block only, up to the end marker. */}
+            <div id={ARTICLE_BODY_ID}>
+              <BlogContent
+                content={articleBody}
+                readingTime={post.readingTime}
+                storageKey={post.slug}
+              />
+            </div>
+            <div id={ARTICLE_BODY_END_ID} aria-hidden="true" className="h-px" />
 
             <p className="mt-12 text-sm text-muted-foreground">
               By <span className="text-foreground">{authorName === 'Author' ? siteConfig.author.name : authorName}</span>
@@ -240,24 +247,6 @@ export default async function BlogPostPage({
               ) : null}
             </p>
 
-            {/* Tags */}
-            {post.tags && post.tags.length > 0 && (
-              <div className="mt-12 border-t border-border pt-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-eyebrow text-muted-foreground mr-2">Tags</span>
-                  {post.tags.map((tag: string) => (
-                    <Link
-                      key={tag}
-                      href={`/blog?q=${encodeURIComponent(tag)}`}
-                      className="inline-flex min-h-9 items-center rounded-md border border-border px-2.5 font-mono text-[12px] text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                    >
-                      #{tag}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <ShareAndCite
               url={`https://${siteConfig.domain}/blog/${post.slug}`}
               title={post.title}
@@ -268,13 +257,14 @@ export default async function BlogPostPage({
               showCitation={false}
             />
 
-            <BlogReadingProgress postSlug={post.slug} readingTime={post.readingTime} />
+            <ReadingProgressCard />
 
             <PostComments postId={post._id.toString()} postSlug={post.slug} />
 
             {/* Newsletter CTA */}
             <BlogPostEndCTA />
           </article>
+          </ArticleProgressProvider>
         </div>
       </section>
 
