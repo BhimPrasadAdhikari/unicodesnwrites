@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import ProjectGrid from '@/app/(public)/portfolio/ProjectGridClient';
 import { ProjectsBox } from '@/components/illustrations/ProjectsBox';
 import { PenMark } from '@/components/motion/PenMark';
-import { Container, Section } from '@/components/ui/Section';
+import { PageLead } from '@/components/public/PageLead';
+import { Container } from '@/components/ui/Section';
 import { connectDB } from '@/lib/db/connection';
 import { IProject, Project } from '@/lib/models/Project';
 
@@ -44,23 +45,13 @@ export default async function ProjectsPage() {
 
   return (
     <div className="min-h-screen">
-      <Section className="border-b border-border pb-12 pt-12 md:pb-16 md:pt-16">
-        <Container>
-          <div className="max-w-3xl">
-            <p className="text-eyebrow text-primary">Projects</p>
-            <h1 className="mt-3 text-title">Things I&apos;ve built with AI.</h1>
-            <p className="mt-5 max-w-2xl text-[17px] leading-[1.6] text-muted-foreground sm:text-lg">
-              Real apps and tools that use AI. Each one says what it does, how it works and what I learned.
-            </p>
-            <p className="mt-6 font-mono text-[12px] tracking-[0.06em] text-muted-foreground">
-              {serializedProjects.length} PROJECTS · {featuredCount} FEATURED · {categories.length} TOPICS
-            </p>
-          </div>
-        </Container>
-      </Section>
-
-      <Section>
-        <Container>
+      <Container>
+        <PageLead
+          eyebrow="Projects"
+          title={<>Things I&apos;ve built with AI.</>}
+          description="Real apps and tools that use AI. Each one says what it does, how it works and what I learned."
+          meta={`${serializedProjects.length} PROJECTS · ${featuredCount} FEATURED · ${categories.length} TOPICS`}
+        />
           {serializedProjects.length > 0 ? (
             <ProjectGrid initialProjects={serializedProjects} />
           ) : (
@@ -70,8 +61,8 @@ export default async function ProjectsPage() {
               <p className="mt-2 text-sm text-muted-foreground">They will show up here <PenMark delay={0.9} duration={0.3}>soon</PenMark>.</p>
             </div>
           )}
-        </Container>
-      </Section>
+        <div className="pb-20" />
+      </Container>
     </div>
   );
 }

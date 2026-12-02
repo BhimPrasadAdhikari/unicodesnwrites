@@ -6,9 +6,9 @@ import SeriesCard from '@/components/public/SeriesCard';
 import { User } from '@/lib/models/User';
 import Link from 'next/link';
 import BlogSidebar from '@/components/public/BlogSidebar';
+import { PageLead } from '@/components/public/PageLead';
 import { Section, Container } from '@/components/ui/Section';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
-import { ArticlesPaper } from '@/components/illustrations/ArticlesPaper';
 import { BookOpen } from 'lucide-react';
 import { livePostFilter } from '@/lib/utils/post-visibility';
 import { FeaturedVideoSeries } from '@/components/public/VideoSeries';
@@ -161,27 +161,14 @@ export default async function BlogPage({
 
   return (
     <div className="min-h-screen">
-      <Section className="pb-12 pt-12 md:pb-16 md:pt-16">
+      <Section className="pb-12 pt-0 md:pb-16 md:pt-0">
         <Container>
-          <div className="mb-10 grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="max-w-3xl">
-            <p className="text-eyebrow text-primary">Articles</p>
-            <h1 className="mt-3 text-title text-foreground">
-              Easy reads on how AI works.
-            </h1>
-            <p className="mt-4 text-[17px] leading-[1.6] text-muted-foreground">
-              Short, clear articles that explain AI one step at a time. Start with any one that looks interesting, no background needed.
-            </p>
-            <p className="mt-5 font-mono text-[12px] tracking-[0.06em] text-muted-foreground">
-              <AnimatedCounter value={totalArticles} /> ARTICLES · <AnimatedCounter value={augmentedSeries.length} /> SERIES · <AnimatedCounter value={normalizedCategories.length} /> TOPICS
-            </p>
-          </div>
-          <ArticlesPaper className="hidden w-full lg:block" />
-          </div>
-
-          <div className="mb-12 empty:hidden">
-            <FeaturedVideoSeries seriesList={videoSeries} />
-          </div>
+          <PageLead
+            eyebrow="Articles"
+            title="Easy reads on how AI works."
+            description="Short, clear articles that explain AI one step at a time. No background needed."
+            meta={<><AnimatedCounter value={totalArticles} /> ARTICLES · <AnimatedCounter value={augmentedSeries.length} /> SERIES · <AnimatedCounter value={normalizedCategories.length} /> TOPICS</>}
+          />
 
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
             <div>
@@ -233,6 +220,10 @@ export default async function BlogPage({
                   ) : null}
                 </nav>
               )}
+
+              <div className="mt-12 empty:hidden">
+                <FeaturedVideoSeries seriesList={videoSeries} />
+              </div>
             </div>
 
             <div className="lg:sticky lg:top-24 self-start">

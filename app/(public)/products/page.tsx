@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import {connectDB} from '@/lib/db/connection';
 import Product from '@/lib/models/Product';
+import { PageLead } from '@/components/public/PageLead';
 import { Section, Container } from '@/components/ui/Section';
 import ProductsFilterGrid from '@/components/public/ProductsFilterGrid';
 
@@ -32,17 +33,13 @@ export default async function ProductsPage() {
 
   return (
     <div className="min-h-screen">
-      <Section className="pb-24 pt-12 md:pt-16">
+      <Section className="pb-24 pt-0 md:pt-0">
         <Container>
-          <div className="mb-10 max-w-3xl md:mb-14">
-            <p className="text-eyebrow text-primary">Shop</p>
-            <h1 className="mt-3 text-title text-foreground">
-              Guides, books and kits, ready to use.
-            </h1>
-            <p className="mt-5 text-[17px] leading-[1.6] text-muted-foreground sm:text-lg">
-              E-books, audiobooks, starter kits and AI apps I&apos;ve made. Buy once, download straight away, and read, listen or use them at your own pace.
-            </p>
-          </div>
+          <PageLead
+            eyebrow="Shop"
+            title="Guides, books and kits, ready to use."
+            description="E-books, starter kits and AI apps I've made. Buy once and download straight away."
+          />
 
           {products.length > 0 ? (
             <ProductsFilterGrid products={products} />

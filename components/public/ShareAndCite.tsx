@@ -12,6 +12,8 @@ interface ShareAndCiteProps {
   slug: string
   /** Where readers send questions and corrections */
   replyEmail?: string
+  /** Show the "Cite this post" block. Citation meta tags in <head> are unaffected. */
+  showCitation?: boolean
 }
 
 /** BibTeX keys can't hold most punctuation; keep letters, digits and dashes. */
@@ -33,7 +35,7 @@ async function copyText(text: string) {
  * End-of-post tools: share to the places technical readers gather, and a
  * ready-to-paste citation (BibTeX and plain text) for anyone writing a paper.
  */
-export default function ShareAndCite({ url, title, author, publishedAt, slug, replyEmail }: ShareAndCiteProps) {
+export default function ShareAndCite({ url, title, author, publishedAt, slug, replyEmail, showCitation = true }: ShareAndCiteProps) {
   const [copied, setCopied] = useState<"link" | "bibtex" | "plain" | null>(null)
   const date = publishedAt ? new Date(publishedAt) : null
   const year = date ? String(date.getUTCFullYear()) : "n.d."
@@ -81,7 +83,7 @@ export default function ShareAndCite({ url, title, author, publishedAt, slug, re
 
   return (
     <section aria-labelledby="share-cite-heading" className="mt-12 border-t border-border pt-8">
-      <h2 id="share-cite-heading" className="text-eyebrow text-muted-foreground">Share &amp; cite</h2>
+      <h2 id="share-cite-heading" className="text-eyebrow text-muted-foreground">{showCitation ? <>Share &amp; cite</> : "Share"}</h2>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={share} className={chip}>
@@ -111,6 +113,7 @@ export default function ShareAndCite({ url, title, author, publishedAt, slug, re
         </p>
       ) : null}
 
+      {showCitation ? (
       <details className="group mt-5 rounded-xl border border-border bg-card">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-sm font-medium">
           Cite this post
@@ -139,6 +142,7 @@ export default function ShareAndCite({ url, title, author, publishedAt, slug, re
           </div>
         </div>
       </details>
+      ) : null}
     </section>
   )
 }

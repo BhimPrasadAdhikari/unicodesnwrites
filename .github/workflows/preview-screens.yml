@@ -1,0 +1,100 @@
+name: Preview screenshots
+
+# Builds this branch against a throwaway MongoDB seeded with the live site's published
+# content (public GET endpoints only, no production credentials), then screenshots and
+# measures public routes on production (before) and on this build (after), at
+# 1366x768 and 390x844. Results: the job summary and the "preview-screens" artifact.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/preview
+      NEXTAUTH_URL: http://127.0.0.1:3100
+      NEXTAUTH_SECRET: preview-only-placeholder-secret-not-used-anywhere-000000
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
+      PREVIEW_SOURCE_URL: https://www.unicodesnwrites.tech
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Seed preview database from public content
+        timeout-minutes: 5
+        run: |
+          npx tsx scripts/preview/seed-from-public.ts
+          npx tsx scripts/seed-video-series.ts --apply
+
+      - name: Build
+        timeout-minutes: 15
+        run: npm run build
+
+      - name: Start preview server
+        run: |
+          nohup npx next start -p 3100 -H 127.0.0.1 > next.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3100/api/health > /dev/null; then echo "server up"; exit 0; fi
+            sleep 2
+          done
+          cat next.log
+          exit 1
+
+      - name: Capture production (before)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node scripts/preview/screens.mjs --base https://www.unicodesnwrites.tech --label before
+
+      - name: Capture this branch (after)
+        timeout-minutes: 10
+        run: node scripts/preview/screens.mjs --base http://127.0.0.1:3100 --label after
+
+      - name: Summary
+        if: always()
+        run: |
+          node scripts/preview/screens.mjs --summary || true
+          if [ -f screens/summary.md ]; then cat screens/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+          cp next.log screens/next.log 2>/dev/null || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-screens
+          path: screens/
+          retention-days: 14

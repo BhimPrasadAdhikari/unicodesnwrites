@@ -1,6 +1,5 @@
 import Link from 'next/link';
 
-import { HomeDesk } from '@/components/illustrations/HomeDesk';
 import { PenMark } from '@/components/motion/PenMark';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Section';
@@ -50,30 +49,28 @@ export async function PublicationHero() {
 
   return (
     <section className="border-b border-border">
-      <Container className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(380px,0.9fr)] lg:gap-14 lg:py-[72px]">
-        <div className="flex flex-col gap-6 sm:gap-7">
-          <p className="text-eyebrow text-primary">AI, explained simply · by Bhim Prasad Adhikari</p>
-          <h1 className="font-serif text-[clamp(2.5rem,6vw,4.75rem)] font-medium leading-[0.98] tracking-[-0.025em] text-foreground">
+      <Container className="grid items-center gap-7 py-7 sm:gap-10 sm:py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(380px,0.9fr)] lg:gap-14 lg:py-14">
+        <div className="flex flex-col gap-4 sm:gap-6">
+          <h1 className="font-serif text-[clamp(2.125rem,5.2vw,4.25rem)] font-medium leading-[1] tracking-[-0.025em] text-foreground">
             Learn how AI really works, <PenMark delay={0.6}>explained simply</PenMark>.
           </h1>
-          <p className="max-w-[560px] text-[17px] leading-[1.6] text-muted-foreground sm:text-[19px]">
-            Easy-to-follow articles, step-by-step courses and ready-to-use guides. I take the big ideas behind AI, break them into small steps and show you how they work.
+          <p className="max-w-[540px] text-[17px] leading-[1.55] text-muted-foreground sm:text-[19px]">
+            Understand AI from the inside first, then build it yourself, one small step at a time.
           </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-wrap items-center gap-3">
             <Button size="lg" asChild>
               <Link href="/blog">Start reading</Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link href="/courses">See the courses</Link>
             </Button>
+            <Link href="/start" className="inline-flex min-h-11 items-center text-[15px] font-medium text-muted-foreground underline decoration-primary decoration-2 underline-offset-4 hover:text-foreground">
+              New here? Start here →
+            </Link>
           </div>
-          <Link href="/start" className="-mt-2 inline-flex min-h-11 w-fit items-center text-[15px] font-medium text-muted-foreground underline decoration-primary decoration-2 underline-offset-4 hover:text-foreground">
-            New here? Start here →
-          </Link>
         </div>
 
         <div className="flex flex-col gap-6">
-        <HomeDesk className="mx-auto hidden w-full max-w-[340px] lg:block" />
         {desk ? (
           <Link
             href={`/blog/${desk.slug}`}

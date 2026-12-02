@@ -28,7 +28,7 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen">
       <AnalyticsTracker event="contact_page_view" />
-      <Section className="pb-24 pt-12 md:pt-16">
+      <Section className="pb-24 pt-6 md:pt-10">
         <Container>
           <div className="max-w-4xl">
             <p className="text-eyebrow text-primary">Contact</p>
@@ -38,7 +38,7 @@ export default function ContactPage() {
             </p>
           </div>
 
-          <div className="mt-12 grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.75fr)] lg:gap-12">
+          <div className="mt-6 grid max-w-6xl gap-8 sm:mt-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.75fr)] lg:gap-12">
             <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
               <div className="mb-6 flex items-start gap-3">
                 <SiteIcon kind="newsletter" size={30} className="mt-0.5 shrink-0" />

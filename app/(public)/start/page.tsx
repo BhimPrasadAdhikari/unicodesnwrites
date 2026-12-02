@@ -160,7 +160,7 @@ export default async function StartPage() {
 
   return (
     <div className="pb-24">
-      <section className="border-b border-border py-12 sm:py-16">
+      <section className="border-b border-border py-6 sm:py-10">
         <Container>
           <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto]">
             <div className="max-w-3xl">
@@ -198,7 +198,7 @@ export default async function StartPage() {
         </Container>
       </section>
 
-      <Container className="py-12 sm:py-16">
+      <Container className="py-6 sm:py-10">
         {paths.length ? (
           <div className="flex flex-col">
             {paths.map((path, pathIndex) => (
