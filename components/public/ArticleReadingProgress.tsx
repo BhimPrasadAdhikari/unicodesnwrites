@@ -16,7 +16,8 @@ const IDLE_AFTER_MS = 90_000;
 const NOT_STARTED: ReadingStatus = { percent: 0, resumePercent: 0, completed: false };
 
 type ProgressContext =
-  | { kind: 'guest' | 'loading' }
+  | { kind: 'guest' }
+  | { kind: 'loading' }
   | { kind: 'error'; retry: () => void }
   | {
       kind: 'ready';
@@ -29,7 +30,9 @@ type ProgressContext =
       dismissResume: () => void;
     };
 
-const Context = createContext<ProgressContext>({ kind: 'guest' });
+const GUEST: ProgressContext = { kind: 'guest' };
+const LOADING: ProgressContext = { kind: 'loading' };
+const Context = createContext<ProgressContext>(GUEST);
 
 /**
  * Reading progress for signed-in readers only. Guests get no UI, no requests
@@ -44,7 +47,7 @@ export function ArticleProgressProvider({ slug, readingTime, children }: { slug:
   const { state, retry, userId } = useReadingStatuses(slugs);
 
   if (state.kind === 'guest' || state.kind === 'loading' || !userId) {
-    return <Context.Provider value={{ kind: state.kind === 'loading' ? 'loading' : 'guest' }}>{children}</Context.Provider>;
+    return <Context.Provider value={state.kind === 'loading' ? LOADING : GUEST}>{children}</Context.Provider>;
   }
   if (state.kind === 'error') {
     return <Context.Provider value={{ kind: 'error', retry }}>{children}</Context.Provider>;
