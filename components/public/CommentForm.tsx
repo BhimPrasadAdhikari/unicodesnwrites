@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Loader2 } from 'lucide-react';
 
+import { Button } from '@/components/ui/Button';
+
 export default function CommentForm({ postSlug }: { postSlug: string }) {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -17,12 +19,12 @@ export default function CommentForm({ postSlug }: { postSlug: string }) {
 
   if (!session?.user) {
     return (
-      <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-        <Link href={`/login?from=${encodeURIComponent(`/blog/${postSlug}#comments`)}`} className="font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4">
-          Sign in
-        </Link>{' '}
-        to join the discussion.
-      </p>
+      <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">Sign in to join the discussion.</p>
+        <Button variant="primary" asChild>
+          <Link href={`/login?from=${encodeURIComponent(`/blog/${postSlug}#comments`)}`}>Sign in</Link>
+        </Button>
+      </div>
     );
   }
 

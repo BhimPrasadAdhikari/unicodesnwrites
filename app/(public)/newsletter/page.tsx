@@ -38,11 +38,11 @@ export default async function NewsletterPage() {
             <AnalyticsTracker event="newsletter_page_view" />
             
             {/* Hero + signup: side by side on wide screens so the form sits above the fold */}
-            <Section className="border-b border-border pb-12 pt-12 md:pb-16 md:pt-16">
+            <Section className="border-b border-border pb-8 pt-6 md:pb-10 md:pt-10">
                 <Container>
                     <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
                         <div>
-                            <NewsletterLetter className="mb-6 hidden w-full max-w-[240px] sm:block" />
+                            <NewsletterLetter className="mb-6 hidden w-full max-w-[240px] lg:block" />
                             <div>
                                 <p className="text-eyebrow text-primary">Free newsletter</p>
                                 <h1 className="mt-3 text-title text-foreground">

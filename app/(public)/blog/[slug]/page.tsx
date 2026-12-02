@@ -6,12 +6,11 @@ import { Post, IPost } from '@/lib/models/Post';
 import { Series } from '@/lib/models/Series';
 import { User } from '@/lib/models/User';
 import BlogContent from '@/components/public/BlogContent';
-import SeriesNav from '@/components/public/SeriesNav';
 import BlogReadingProgress from '@/components/public/BlogReadingProgress';
 import AnalyticsTracker from '@/components/analytics/AnalyticsTracker';
 import { Metadata } from 'next';
 import Image from 'next/image';
-import { formatDistanceToNow, format } from 'date-fns';
+import { format } from 'date-fns';
 import BlogPostEndCTA from '@/components/public/BlogPostEndCTA';
 import PostComments from '@/components/public/PostComments';
 import RelatedPosts from '@/components/public/RelatedPosts';
@@ -22,9 +21,10 @@ import Link from 'next/link';
 import { extractMarkdownHeadings } from '@/lib/utils/toc-headings';
 import { siteConfig } from '@/lib/config/site.config';
 import { livePostFilter } from '@/lib/utils/post-visibility';
-import { VideoPartEmbed } from '@/components/public/VideoSeries';
+import { ArticleVideoCard } from '@/components/public/ArticleVideoCard';
+import { ArticleNextSection } from '@/components/public/ArticleNextSection';
 import { listPublishedVideoSeries } from '@/lib/services/video-series';
-import { findPartForPost } from '@/lib/utils/video-series';
+import { resolveArticleVideo, splitWatchItSection } from '@/lib/utils/article-video';
 
 export async function generateMetadata({
   params,
@@ -143,11 +143,14 @@ export default async function BlogPostPage({
     }
   }
 
-  const tocHeadings = extractMarkdownHeadings(post.content);
-  const relatedVideo = findPartForPost(await listPublishedVideoSeries(), {
-    title: post.title,
-    tags: Array.isArray(post.tags) ? post.tags : [],
-    excerpt: post.excerpt,
+  const { body: articleBody, videoId: watchItVideoId, videoTitle: watchItVideoTitle } = splitWatchItSection(post.content || '');
+  const tocHeadings = extractMarkdownHeadings(articleBody);
+  const { articleVideo, nextVideo } = resolveArticleVideo({
+    watchItVideoId,
+    watchItVideoTitle,
+    seriesList: await listPublishedVideoSeries(),
+    post: { title: post.title, tags: Array.isArray(post.tags) ? post.tags : [], excerpt: post.excerpt },
+    fallbackTitle: post.title,
   });
   const structuredData = {
     '@context': 'https://schema.org',
@@ -190,39 +193,15 @@ export default async function BlogPostPage({
               }}
             />
 
-            {/* Header */}
-            <header className="mb-10 sm:mb-12">
-              <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] uppercase tracking-[0.06em] text-muted-foreground">
-                <span className="text-primary">{post.category}</span>
-                {seriesData ? <><span aria-hidden="true">·</span><span>Part {seriesData.currentPart} of {seriesData.totalParts}</span></> : null}
-                <span aria-hidden="true">·</span>
-                <span>{post.readingTime} min</span>
-                <span aria-hidden="true">·</span>
-                <span>{(post.views || 0) + (countView ? 1 : 0)} views</span>
-              </p>
-
-              <h1 className="mb-5 font-serif text-[clamp(2.125rem,5vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.025em]">
+            {/* Header: title and summary only; byline sits after the article body. */}
+            <header className="mb-8 sm:mb-10">
+              <h1 className="mb-4 font-serif text-[clamp(2.125rem,5vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.025em]">
                 {post.title}
               </h1>
 
               {post.excerpt ? (
-                <p className="mb-6 max-w-[760px] font-serif text-[19px] leading-[1.5] text-muted-foreground sm:text-[22px]">{post.excerpt}</p>
+                <p className="max-w-[760px] font-serif text-[19px] leading-[1.5] text-muted-foreground sm:text-[22px]">{post.excerpt}</p>
               ) : null}
-
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">{authorName}</span>
-                {post.publishedAt && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <time dateTime={new Date(post.publishedAt).toISOString()}>
-                      {format(new Date(post.publishedAt), 'MMM d, yyyy')}
-                    </time>
-                    <span className="hidden text-muted-foreground/70 sm:inline">
-                      ({formatDistanceToNow(new Date(post.publishedAt), { addSuffix: true })})
-                    </span>
-                  </>
-                )}
-              </div>
             </header>
 
             {/* Cover Image */}
@@ -238,30 +217,28 @@ export default async function BlogPostPage({
               </div>
             )}
 
-            {/* Content */}
-            {/* Series navigation banner — shown when this post belongs to a series */}
-            {seriesData && (
-              <SeriesNav
-                seriesTitle={seriesData.title}
-                seriesSlug={seriesData.slug}
-                currentPart={seriesData.currentPart}
-                totalParts={seriesData.totalParts}
-                prevPost={seriesData.prevPost}
-                nextPost={seriesData.nextPost}
-                seriesPostSlugs={seriesData.postSlugs}
-                currentPostSlug={post.slug}
-              />
-            )}
+            {/* The article's own video, compact until the reader presses Play. */}
+            {articleVideo ? <ArticleVideoCard {...articleVideo} /> : null}
 
             <ArticleSummaryCard postSlug={post.slug} />
 
             <BlogContent
-              content={post.content}
+              content={articleBody}
               readingTime={post.readingTime}
               storageKey={post.slug}
             />
 
-            {relatedVideo && <VideoPartEmbed series={relatedVideo.series} part={relatedVideo.part} />}
+            <p className="mt-12 text-sm text-muted-foreground">
+              By <span className="text-foreground">{authorName === 'Author' ? siteConfig.author.name : authorName}</span>
+              {post.publishedAt ? (
+                <>
+                  {' · Published '}
+                  <time dateTime={new Date(post.publishedAt).toISOString()}>
+                    {format(new Date(post.publishedAt), 'd MMM yyyy')}
+                  </time>
+                </>
+              ) : null}
+            </p>
 
             {/* Tags */}
             {post.tags && post.tags.length > 0 && (
@@ -288,6 +265,7 @@ export default async function BlogPostPage({
               publishedAt={post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined}
               slug={post.slug}
               replyEmail={siteConfig.author.email}
+              showCitation={false}
             />
 
             <BlogReadingProgress postSlug={post.slug} readingTime={post.readingTime} />
@@ -307,6 +285,11 @@ export default async function BlogPostPage({
         seriesId={post.seriesId ? post.seriesId.toString() : undefined}
         currentPostId={post._id ? post._id.toString() : undefined}
         currentTitle={post.title}
+      />
+
+      <ArticleNextSection
+        nextPost={seriesData?.nextPost ? { ...seriesData.nextPost, part: seriesData.currentPart + 1, seriesTitle: seriesData.title, seriesSlug: seriesData.slug } : null}
+        nextVideo={nextVideo}
       />
     </>
   );

@@ -61,13 +61,13 @@ export default function TermsPage() {
       <AnalyticsTracker event="terms_page_view" />
       
       {/* Hero Section */}
-      <Section className="pb-10 pt-10 md:pt-14">
+      <Section className="pb-6 pt-6 md:pb-8 md:pt-10">
         <Container>
           <div className="mx-auto max-w-3xl">
             <LegalNav current="/terms" />
             <h1 className="text-title text-foreground">Terms of Service</h1>
             <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.06em] text-muted-foreground">Last updated October 25, 2026</p>
-            <div className="mt-8 rounded-xl border border-foreground bg-card px-5 py-4">
+            <div className="mt-5 rounded-xl border border-foreground bg-card px-5 py-4">
               <p className="text-eyebrow text-muted-foreground">In short</p>
               <p className="mt-2 font-serif text-[19px] leading-[1.55] text-foreground">The rules of the road for using this website. Please read these terms carefully before using our services.</p>
             </div>

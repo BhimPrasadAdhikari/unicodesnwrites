@@ -107,11 +107,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   }
 
   return (
-    <Container className="max-w-3xl py-12 sm:py-16">
+    <Container className="max-w-3xl py-6 sm:py-10">
       <p className="text-eyebrow text-primary">Search</p>
       <h1 className="mt-3 text-title">Find anything on the site.</h1>
 
-      <form action="/search" role="search" className="mt-8 flex gap-2">
+      <form action="/search" role="search" className="mt-5 flex gap-2">
         <label htmlFor="site-search" className="sr-only">Search articles, courses, the shop and projects</label>
         <input
           id="site-search"

@@ -168,8 +168,8 @@ export default async function CourseDetailPage({ params }: PageProps) {
                 <span>{course.topic.replaceAll('-', ' ')}</span>
               </p>
               <h1 className="text-title">{course.title}</h1>
-              <p className="mt-5 max-w-xl font-serif text-[19px] leading-[1.5] text-muted-foreground sm:text-[21px]">{course.summary}</p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <p className="mt-4 max-w-xl font-serif text-[18px] leading-[1.5] text-muted-foreground sm:mt-5 sm:text-[21px]">{course.summary}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
                 {enrollmentAction}
                 <a href="#curriculum" className="inline-flex h-12 items-center rounded-lg px-4 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground">
                   See the lessons
@@ -192,7 +192,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
                 caption={firstLesson?.title || course.title}
               />
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="hidden overflow-hidden rounded-2xl border border-border bg-card lg:block">
                 <SiteIconCell kind="courses" label={`COURSE · ${course.level.toUpperCase()}`} iconSize={96} className="min-h-[240px]" />
               </div>
             )}

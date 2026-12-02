@@ -37,7 +37,7 @@ export default async function SeriesIndexPage() {
   }
 
   return (
-    <Container className="py-12 sm:py-16">
+    <Container className="py-6 sm:py-10">
       <div className="mb-10 max-w-3xl">
         <p className="text-eyebrow text-primary">Article series</p>
         <h1 className="mt-3 text-title">Read these in order.</h1>

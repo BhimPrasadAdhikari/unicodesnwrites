@@ -54,6 +54,7 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
   const [typeFilter, setTypeFilter] = useState(urlType);
   const [licenseFilter, setLicenseFilter] = useState(urlLicense);
   const [priceFilter, setPriceFilter] = useState(urlPrice);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortBy, setSortBy] = useState(urlSort);
 
   const updateUrlParams = useCallback(
@@ -166,19 +167,9 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
   };
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-6 pb-8 border-b border-border">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <SlidersHorizontal className="h-4 w-4" />
-            Filters
-          </div>
-          <div className="text-sm text-muted-foreground">
-            {filteredProducts.length} of {products.length} products
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 lg:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))_auto]">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="border-b border-border pb-5 sm:pb-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:gap-3 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]">
           <label className="flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 text-sm text-muted-foreground">
             <Search className="h-4 w-4" />
             <input
@@ -191,6 +182,18 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
             />
           </label>
 
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="shop-filters"
+            className="inline-flex h-12 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground lg:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Filters
+          </button>
+
+          <div id="shop-filters" className={`${filtersOpen ? 'grid' : 'hidden'} col-span-2 gap-2 sm:grid-cols-2 sm:gap-3 lg:col-span-4 lg:grid lg:grid-cols-4`}>
           <select
             aria-label="Filter by type"
             value={typeFilter}
@@ -242,7 +245,11 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
               </option>
             ))}
           </select>
+          </div>
         </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {filteredProducts.length} of {products.length} products
+        </p>
 
         {hasActiveFilters && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
@@ -260,7 +267,7 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
       </div>
 
       {filteredProducts.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {filteredProducts.map((product) => (
             <div key={product._id.toString()} className="h-full">
               <ProductCard product={product} />

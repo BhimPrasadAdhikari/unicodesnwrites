@@ -38,6 +38,9 @@ jobs:
       
       - name: Type check
         run: npx tsc --noEmit
+
+      - name: Article video regression
+        run: npm run test:article-video
       
       # - name: Run tests
       #   run: npm test

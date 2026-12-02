@@ -67,7 +67,7 @@ export default async function SeriesHubPage({
 
   return (
     <div className="min-h-screen">
-      <Section className="pb-20 pt-12 md:pt-16">
+      <Section className="pb-20 pt-6 md:pt-10">
         <Container>
           <nav aria-label="Breadcrumb" className="mb-8 font-mono text-[12px] tracking-[0.06em] text-muted-foreground">
             <Link href="/blog" className="inline-flex min-h-11 items-center hover:text-foreground">ARTICLES</Link>

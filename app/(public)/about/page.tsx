@@ -74,7 +74,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
    return (
       <div className="flex flex-col">
-         <Section className="border-b border-border pb-12 pt-12 md:pb-16 md:pt-16">
+         <Section className="border-b border-border pb-8 pt-6 md:pb-10 md:pt-10">
             <Container>
                <div className="grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
                   <div className="space-y-6">

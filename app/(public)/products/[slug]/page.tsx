@@ -115,15 +115,17 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
           </nav>
           
           <div className="mt-6 grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+            <div className="order-2 lg:order-1">
             <ProductMedia
-              title={product.title}
-              productType={product.productType}
-              thumbnailImage={product.thumbnailImage}
-              galleryImages={product.galleryImages}
-              previewFiles={product.previewFiles}
-            />
+                title={product.title}
+                productType={product.productType}
+                thumbnailImage={product.thumbnailImage}
+                galleryImages={product.galleryImages}
+                previewFiles={product.previewFiles}
+              />
+            </div>
 
-            <div>
+            <div className="order-1 lg:order-2">
               <p className="text-eyebrow text-primary">{product.productType} · {product.category}</p>
 
               <h1 className="mt-3 text-title text-foreground">
@@ -134,7 +136,7 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
                 {product.shortDescription}
               </p>
 
-              <div className="mt-8 rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="mt-6 rounded-xl border border-border bg-card p-5 sm:mt-8 sm:p-6">
                 <div className="flex flex-wrap items-baseline gap-3 mb-6">
                   <span className="font-mono text-[32px] leading-none text-foreground">
                     {formatCurrency(product.price, product.currency)}
