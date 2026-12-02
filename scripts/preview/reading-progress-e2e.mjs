@@ -105,8 +105,8 @@ async function visuals(base, label) {
       r.replyByEmail.keepsSubject = /subject=/.test(r.replyByEmail.href || '');
       r.subscribeCard = await page.evaluate(() => {
         const input = document.querySelector('#blog-post-shell form input[type="email"]');
-        let card = input;
-        while (card && !(card.className && /\bborder\b/.test(card.className) && /\bbg-card\b/.test(card.className))) card = card.parentElement;
+        // The card itself: this build marks it; production's is the rounded-3xl box around the form.
+        const card = input?.closest('[data-testid="article-subscribe"]') || input?.closest('.rounded-3xl');
         if (!input || !card) return { found: false };
         const label = document.querySelector(`label[for="${input.id}"]`);
         const button = card.querySelector('button[type="submit"]');
