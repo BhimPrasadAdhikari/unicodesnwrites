@@ -31,7 +31,7 @@ async function getJson<T>(pathname: string): Promise<T> {
 const oid = (value?: string | null) => (value && /^[a-f\d]{24}$/i.test(value) ? new mongoose.Types.ObjectId(value) : new mongoose.Types.ObjectId());
 const date = (value?: string | null) => (value ? new Date(value) : new Date());
 
-type ApiPost = Record<string, any> & { _id: string; slug: string; seriesId?: string | null };
+type ApiPost = Record<string, any> & { _id: string; slug: string; seriesId?: string | { _id: string } | null };
 type ApiProduct = Record<string, any> & { _id: string; slug: string };
 
 async function main() {
@@ -165,7 +165,7 @@ async function main() {
       continue;
     }
     const input = loadCourseFolder(root, slug) as Record<string, any>;
-    for (const module of input.modules) for (const lesson of module.lessons) lesson.published = true;
+    for (const courseModule of input.modules) for (const lesson of courseModule.lessons) lesson.published = true;
     const { default: Course } = await import('../../lib/models/Course');
     await Course.create({ ...input, status: 'published', publishedAt: new Date(), revision: 1, author: authorId });
   }
