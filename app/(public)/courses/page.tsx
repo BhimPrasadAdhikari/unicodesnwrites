@@ -37,7 +37,6 @@ export default async function CoursesPage() {
           eyebrow="Courses"
           title="Learn AI step by step."
           description="Short lessons that explain how AI works, from the basics up: watch a video, read the notes, try a quick quiz."
-          meta="SHORT LESSONS · QUICK QUIZZES · YOUR OWN NOTES"
         />
         <CourseCatalog courses={courses} />
       </Container>

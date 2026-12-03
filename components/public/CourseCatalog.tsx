@@ -20,8 +20,12 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
     });
   }, [courses, level, query]);
 
+  // Search and level filter only help once there are enough courses to sift.
+  const showFilters = courses.length > 3;
+
   return (
     <div>
+      {showFilters ? (
       <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border border-border bg-card p-2 shadow-sm sm:gap-3 sm:p-3">
         <label className="flex items-center gap-3 rounded-xl bg-muted/55 px-4 py-3">
           <Search className="h-4 w-4 text-muted-foreground" />
@@ -39,6 +43,7 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
           </select>
         </label>
       </div>
+      ) : null}
 
       {filtered.length ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
