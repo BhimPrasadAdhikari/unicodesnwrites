@@ -34,12 +34,13 @@ export default async function CoursesPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <Container className="max-w-[1440px]">
         <PageLead
-          eyebrow="Courses"
-          title="Learn AI step by step."
-          description="Short lessons that explain how AI works, from the basics up: watch a video, read the notes, try a quick quiz."
+          title="AI courses"
+          description="Short videos, notes, and quizzes."
+          className="pb-3 pt-4 sm:pb-4 sm:pt-6"
         />
         <CourseCatalog courses={courses} />
       </Container>
     </div>
   );
 }
+

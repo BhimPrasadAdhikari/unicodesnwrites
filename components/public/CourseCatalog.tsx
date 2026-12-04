@@ -26,13 +26,13 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
   return (
     <div>
       {showFilters ? (
-      <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border border-border bg-card p-2 shadow-sm sm:gap-3 sm:p-3">
-        <label className="flex items-center gap-3 rounded-xl bg-muted/55 px-4 py-3">
+      <div className="mb-4 grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 sm:max-w-md">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
           <Search className="h-4 w-4 text-muted-foreground" />
           <span className="sr-only">Search courses</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses, e.g. chatbots or LLMs…" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses…" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
         </label>
-        <label className="flex items-center gap-2 rounded-xl border border-border px-3 py-3 text-sm font-medium sm:px-4">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring">
           <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
           <span className="sr-only">Course level</span>
           <select value={level} onChange={(event) => setLevel(event.target.value)} className="bg-transparent outline-none">
@@ -58,3 +58,4 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
     </div>
   );
 }
+
