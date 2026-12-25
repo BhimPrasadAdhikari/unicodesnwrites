@@ -41,6 +41,7 @@ const SOURCE_TAGS: Partial<Record<ISubscriber['source'], string>> = {
   'blog-sidebar': 'blog-reader',
   'blog-post-inline': 'blog-reader',
   'blog-post-end': 'blog-reader',
+  'film-workflow': 'film-workflow',
 };
 
 export function sourceTagsFor(source?: string | null): string[] {

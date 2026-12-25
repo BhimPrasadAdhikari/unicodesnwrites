@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db/connection';
 import Subscriber from '@/lib/models/Subscriber';
 import SuppressedEmail, { hashSuppressedEmail } from '@/lib/models/SuppressedEmail';
-import { sendWelcomeEmail } from '@/lib/services/email';
+import { sendFilmWorkflowEmail, sendWelcomeEmail } from '@/lib/services/email';
+import { FILM_WORKFLOW_SOURCE, filmDownloadPageUrl } from '@/lib/services/film-workflow';
 import { Analytics } from '@/lib/models/Analytics';
 import { BOUNCED_TAG } from '@/lib/utils/validations/subscriber';
 import { addSourceTags, getWelcomeSeriesSettings, welcomeSeriesStartFields } from '@/lib/services/welcome-series';
@@ -35,11 +36,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // Set only for readers who asked for the film workflow; the confirmation page links straight to it.
+    const downloadUrl = subscriber.source === FILM_WORKFLOW_SOURCE ? filmDownloadPageUrl(String(subscriber._id)) : undefined;
+
     // The used token is kept (its expiry is cleared), so a second click on the same link lands
     // here instead of failing.
     if (subscriber.status === 'confirmed') {
        return NextResponse.json(
-        { message: 'You are already subscribed. New issues will arrive in your inbox.', source: subscriber.source },
+        { message: 'You are already subscribed. New issues will arrive in your inbox.', source: subscriber.source, downloadUrl },
         { status: 200 }
       );
     }
@@ -70,7 +74,7 @@ export async function GET(req: NextRequest) {
       { returnDocument: 'after' },
     );
     if (!confirmed) {
-      return NextResponse.json({ message: 'You are already subscribed. New issues will arrive in your inbox.', source: subscriber.source }, { status: 200 });
+      return NextResponse.json({ message: 'You are already subscribed. New issues will arrive in your inbox.', source: subscriber.source, downloadUrl }, { status: 200 });
     }
 
     // They opted back in themselves, so an earlier admin deletion no longer blocks imports.
@@ -106,14 +110,15 @@ export async function GET(req: NextRequest) {
 
     // Send welcome email (step 0 of the welcome series; the scheduler sends the rest)
     try {
-        await sendWelcomeEmail(subscriber);
+        if (downloadUrl) await sendFilmWorkflowEmail(subscriber, downloadUrl);
+        else await sendWelcomeEmail(subscriber);
     } catch (emailError) {
         console.error("Failed to send welcome email", emailError);
         // Don't fail the request if email fails, as they are already confirmed
     }
 
     return NextResponse.json(
-      { message: 'Subscription confirmed successfully', source: subscriber.source },
+      { message: 'Subscription confirmed successfully', source: subscriber.source, downloadUrl },
       { status: 200 }
     );
 

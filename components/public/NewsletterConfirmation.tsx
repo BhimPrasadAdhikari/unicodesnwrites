@@ -11,6 +11,7 @@ export default function NewsletterConfirmation() {
   const token = searchParams.get('token');
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('');
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const { trackEvent } = useAnalytics();
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export default function NewsletterConfirmation() {
 
         setStatus('success');
         setMessage(json.message);
+        setDownloadUrl(json.downloadUrl || null);
         trackEvent('newsletter_signup_confirmed', {
           source: json.source || 'unknown',
         });
@@ -54,6 +56,22 @@ export default function NewsletterConfirmation() {
         <Loader2 className="h-12 w-12 text-muted-foreground animate-spin mb-4" />
         <h2 className="font-serif text-[28px] font-medium leading-tight">Confirming your email...</h2>
         <p className="text-muted-foreground mt-2">Please wait a moment.</p>
+      </div>
+    );
+  }
+
+  if (status === 'success' && downloadUrl) {
+    return (
+      <div className="flex flex-col items-center justify-center py-4">
+        <CheckCircle className="h-12 w-12 text-success mb-4" />
+        <h2 className="mb-2 font-serif text-[28px] font-medium leading-tight">Your workflow is ready.</h2>
+        <p className="text-muted-foreground mb-6">The same link is on its way to your inbox, so you can find it again later.</p>
+        <a
+          href={downloadUrl}
+          className="inline-flex h-12 items-center justify-center rounded-lg bg-primary px-6 text-[15px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+        >
+          Open the guide and code
+        </a>
       </div>
     );
   }

@@ -3,33 +3,39 @@ import { Html, Head, Body, Container, Section, Text, Button, Hr, Link, Preview }
 
 interface ConfirmationEmailProps {
   confirmUrl: string;
+  /** The reader asked for the free film workflow on /tuesday. */
+  forFilm?: boolean;
 }
 
-export const ConfirmationEmail: React.FC<ConfirmationEmailProps> = ({ confirmUrl }) => {
+export const ConfirmationEmail: React.FC<ConfirmationEmailProps> = ({ confirmUrl, forFilm = false }) => {
   return (
     <Html>
       <Head />
-      <Preview>Confirm your subscription to unicodesnwrites</Preview>
+      <Preview>{forFilm ? 'Confirm your email and the guide, prompts and code open right away' : 'Confirm your subscription to unicodesnwrites'}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Section style={header}>
              <Text style={logo}>unicodesnwrites</Text>
           </Section>
           <Section style={content}>
-            <Text style={heading}>Please confirm your subscription</Text>
+            <Text style={heading}>{forFilm ? 'One click, and the workflow is yours' : 'Please confirm your subscription'}</Text>
             <Text style={paragraph}>
-              Thanks for signing up for our newsletter! We&apos;re excited to share our latest articles on AI, machine learning, and software development with you.
+              {forFilm
+                ? 'You asked for the full workflow behind Tuesday, the 30-second film. Confirm this address and your download page opens right away.'
+                : <>Thanks for signing up for our newsletter! We&apos;re excited to share our latest articles on AI, machine learning, and software development with you.</>}
             </Text>
             <Text style={paragraph}>
-              To start receiving emails, please confirm your email address by clicking the button below:
+              {forFilm
+                ? 'It also adds you to the free unicodesnwrites newsletter. You can unsubscribe in one click and keep the files.'
+                : 'To start receiving emails, please confirm your email address by clicking the button below:'}
             </Text>
             <Section style={btnContainer}>
               <Button style={button} href={confirmUrl}>
-                Confirm Subscription
+                {forFilm ? 'Confirm and get the workflow' : 'Confirm Subscription'}
               </Button>
             </Section>
             <Text style={paragraph}>
-              This link will expire in 7 days. If you didn&apos;t sign up for this newsletter, you can safely ignore this email.
+              This link will expire in 7 days. If you didn&apos;t ask for this, you can safely ignore this email.
             </Text>
           </Section>
           <Hr style={hr} />

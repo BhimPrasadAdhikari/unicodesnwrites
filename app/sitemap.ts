@@ -24,6 +24,7 @@ const staticRoutes: MetadataRoute.Sitemap = [
   ['/projects', 'weekly', 0.9],
   ['/products', 'weekly', 0.9],
   ['/newsletter', 'weekly', 0.8],
+  ['/tuesday', 'monthly', 0.8],
   ['/about', 'monthly', 0.6],
   ['/contact', 'yearly', 0.5],
   ['/privacy', 'yearly', 0.3],

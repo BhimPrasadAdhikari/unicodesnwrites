@@ -12,6 +12,7 @@ import {
   Clapperboard,
   Cpu,
   CreditCard,
+  Gift,
   GraduationCap,
   HeartPulse,
   Inbox,
@@ -71,6 +72,7 @@ const navGroups: { label: string | null; items: NavItem[] }[] = [
     items: [
       { href: '/dashboard/newsletters', label: 'Issues', glyph: 'letters' },
       { href: '/dashboard/newsletters/welcome', label: 'Welcome series', icon: MailPlus },
+      { href: '/dashboard/film-workflow', label: 'Film workflow', icon: Gift },
       { href: '/dashboard/subscribers', label: 'Subscribers', icon: Users },
     ],
   },
