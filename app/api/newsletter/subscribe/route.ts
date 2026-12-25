@@ -3,7 +3,8 @@ import { z } from 'zod';
 import dbConnect from '@/lib/db/connection';
 import Subscriber from '@/lib/models/Subscriber';
 import { subscribeSchema } from '@/lib/utils/validations/newsletter';
-import { sendSubscriberConfirmation } from '@/lib/services/email';
+import { sendFilmWorkflowEmail, sendSubscriberConfirmation } from '@/lib/services/email';
+import { FILM_WORKFLOW_SOURCE, filmDownloadPageUrl } from '@/lib/services/film-workflow';
 import { trackNewsletterSignup } from '@/lib/services/event-tracking';
 import { consumeRateLimit, getClientAddress, normalizeEmail } from '@/lib/auth/security';
 
@@ -33,12 +34,20 @@ export async function POST(req: NextRequest) {
 
     // Every outcome gets the same reply, so the form can't be used to check who is subscribed.
     const reply = () =>
-      NextResponse.json({ message: 'Thanks! Check your inbox for a link to confirm your subscription.' }, { status: 200 });
+      NextResponse.json({
+        message: source === FILM_WORKFLOW_SOURCE
+          ? 'The link to your workflow is on its way. If it isn’t there in a few minutes, look in spam or promotions.'
+          : 'Thanks! Check your inbox for a link to confirm your subscription.',
+      }, { status: 200 });
 
     const existingSubscriber = await Subscriber.findOne({ email });
 
     if (existingSubscriber?.status === 'confirmed') {
-      return reply(); // already on the list: nothing to send
+      // Already on the list: nothing to confirm, so a film-workflow request gets the files straight away.
+      if (source === FILM_WORKFLOW_SOURCE) {
+        await sendFilmWorkflowEmail(existingSubscriber, filmDownloadPageUrl(String(existingSubscriber._id)));
+      }
+      return reply();
     }
 
     if (existingSubscriber) {
@@ -49,6 +58,8 @@ export async function POST(req: NextRequest) {
         existingSubscriber.source = source || existingSubscriber.source;
         existingSubscriber.unsubscribedAt = undefined;
       }
+      // Confirming has to deliver what they asked for last, so the film workflow takes over a pending sign-up.
+      if (source === FILM_WORKFLOW_SOURCE) existingSubscriber.source = source;
       const token = existingSubscriber.generateConfirmationToken();
       await existingSubscriber.save();
       await sendSubscriberConfirmation(existingSubscriber, token);

@@ -19,7 +19,8 @@ export interface ISubscriber extends Document {
     | 'footer'
     | 'import'
     | 'api'
-    | 'newsletter-page';
+    | 'newsletter-page'
+    | 'film-workflow';
   ipAddress?: string;
   userAgent?: string;
   tags: string[];
@@ -85,6 +86,7 @@ const SubscriberSchema = new Schema<ISubscriber>(
         'import',
         'api',
         'newsletter-page',
+        'film-workflow',
       ],
       default: 'homepage',
     },

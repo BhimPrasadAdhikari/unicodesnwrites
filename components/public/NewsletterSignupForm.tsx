@@ -26,12 +26,17 @@ interface NewsletterSignupFormProps {
     | 'footer'
     | 'import'
     | 'api'
-    | 'newsletter-page';
+    | 'newsletter-page'
+    | 'film-workflow';
   /** compact: email and Subscribe on one row when there's room, stacked on phones; no name field. */
   variant?: 'inline' | 'card' | 'minimal' | 'compact';
   className?: string;
   /** Called immediately after a successful subscription — useful for popups */
   onSubscribeSuccess?: () => void;
+  submitLabel?: string;
+  loadingLabel?: string;
+  /** The small print under the button. */
+  note?: string;
 }
 
 export default function NewsletterSignupForm({
@@ -39,6 +44,9 @@ export default function NewsletterSignupForm({
   variant = 'card',
   className = '',
   onSubscribeSuccess,
+  submitLabel = 'Subscribe',
+  loadingLabel = 'Subscribing...',
+  note = "Double opt-in: one email to confirm, then nothing until there's something worth reading. Unsubscribe any time.",
 }: NewsletterSignupFormProps) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -167,7 +175,7 @@ export default function NewsletterSignupForm({
             onClick={() => setStatus('idle')}
             className="mt-6 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors"
         >
-            Subscribe another email →
+            Use another email →
         </button>
       </div>
     );
@@ -241,11 +249,11 @@ export default function NewsletterSignupForm({
           {status === 'loading' ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Subscribing...
+              {loadingLabel}
             </>
           ) : (
             <>
-              Subscribe
+              {submitLabel}
               <Send className="h-4 w-4" />
             </>
           )}
@@ -260,7 +268,7 @@ export default function NewsletterSignupForm({
         )}
         
         <p className={variant === 'compact' ? 'text-[12px] text-muted-foreground' : 'mt-3 text-[13px] text-muted-foreground'}>
-            Double opt-in: one email to confirm, then nothing until there&apos;s something worth reading. Unsubscribe any time.
+            {note}
         </p>
       </form>
     </div>

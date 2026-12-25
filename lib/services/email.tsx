@@ -155,13 +155,16 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 export const sendSubscriberConfirmation = async (subscriber: ISubscriber, token: string) => {
   const confirmUrl = `${APP_URL}/newsletter/confirm?token=${token}`;
   
-  const html = await render(<ConfirmationEmail confirmUrl={confirmUrl} />);
+  const forFilm = subscriber.source === 'film-workflow';
+  const html = await render(<ConfirmationEmail confirmUrl={confirmUrl} forFilm={forFilm} />);
   
   await sendEmail({
     to: subscriber.email,
-    subject: 'Please confirm your subscription to unicodesnwrites',
+    subject: forFilm ? 'One click, and the Tuesday workflow is yours' : 'Please confirm your subscription to unicodesnwrites',
     html,
-    text: `Please confirm your subscription by clicking this link: ${confirmUrl}`,
+    text: forFilm
+      ? `Confirm your email to get the Tuesday film workflow: ${confirmUrl}`
+      : `Please confirm your subscription by clicking this link: ${confirmUrl}`,
   });
 };
 
@@ -181,6 +184,32 @@ export const sendWelcomeEmail = async (subscriber: ISubscriber) => {
     text: `Welcome! We're glad to have you. You can unsubscribe anytime here: ${unsubscribeUrl}${postalAddress ? `\n\n${postalAddress}` : ''}`,
     headers: {
       'List-Unsubscribe': `<${oneClickUnsubscribeUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+  });
+};
+
+/** Delivers the free film workflow from /tuesday to a confirmed reader. */
+export const sendFilmWorkflowEmail = async (subscriber: Pick<ISubscriber, 'email'>, downloadUrl: string) => {
+  const unsubscribeQuery = `email=${encodeURIComponent(subscriber.email)}&token=${generateUnsubscribeToken(subscriber.email)}`;
+  const { html, text } = welcomeSeriesTemplate.renderWelcomeSeriesEmail({
+    subject: 'Your Tuesday workflow is here',
+    intro: 'Here is everything behind the 30-second film: the guide, the prompts and the code.\n\nRead the guide first. The part most people skip is the story page, and it is the part that made the film work.',
+    sections: [
+      { heading: 'Your files', links: [{ title: 'Open your download page', url: downloadUrl, description: 'The guide is a PDF. The code is a ZIP. The link is yours and keeps working.' }] },
+      { heading: 'Watch it again', links: [{ title: 'Tuesday, the film', url: `${APP_URL}/tuesday`, description: 'You will see different things after reading.' }] },
+    ],
+    unsubscribeUrl: `${APP_URL}/newsletter/unsubscribe?${unsubscribeQuery}`,
+    postalAddress: businessConfig.mailingAddress,
+  });
+
+  await sendEmail({
+    to: subscriber.email,
+    subject: 'Your Tuesday workflow is here',
+    html,
+    text,
+    headers: {
+      'List-Unsubscribe': `<${APP_URL}/api/newsletter/unsubscribe?${unsubscribeQuery}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   });

@@ -13,6 +13,7 @@ export const newsletterSourceSchema = z.enum([
   'import',
   'api',
   'newsletter-page',
+  'film-workflow',
 ]);
 
 export const newsletterStatusSchema = z.enum(['draft', 'scheduled', 'sending', 'sent', 'failed']);
