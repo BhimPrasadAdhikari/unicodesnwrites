@@ -36,7 +36,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
             <span className="flex shrink-0 items-center gap-3">
               {project.githubStats?.stars !== undefined ? <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5" />{project.githubStats.stars}</span> : null}
               {project.githubStats?.forks !== undefined ? <span className="flex items-center gap-1"><GitFork className="h-3.5 w-3.5" />{project.githubStats.forks}</span> : null}
-              <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{project.views || 0}</span>
+              {project.views !== undefined ? <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{project.views}</span> : null}
             </span>
           </div>
         </div>

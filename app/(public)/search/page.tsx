@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { SiteIcon, type SiteIconKind } from '@/components/ui/SiteIcon';
 import { Container } from '@/components/ui/Section';
+import { findPagePosts, findPageProjects } from '@/lib/content-pages';
 import { connectDB } from '@/lib/db/connection';
 import Course from '@/lib/models/Course';
 import { Post } from '@/lib/models/Post';
@@ -71,7 +72,7 @@ async function search(term: string): Promise<Hit[]> {
   ]);
 
   return [
-    ...posts.map((post) => {
+    ...[...posts, ...findPagePosts({ term }).map((post) => ({ ...post, content: '' }))].map((post) => {
       const lower = term.toLowerCase();
       const inTitle = post.title.toLowerCase().includes(lower);
       const inMeta = inTitle || (post.excerpt || '').toLowerCase().includes(lower) || (post.tags || []).some((tag) => tag.toLowerCase().includes(lower));
@@ -88,7 +89,7 @@ async function search(term: string): Promise<Hit[]> {
     }),
     ...courses.map((course) => ({ kind: 'courses' as const, label: 'Course', title: course.title, summary: course.summary, href: `/courses/${course.slug}`, rank: 1 })),
     ...products.map((product) => ({ kind: 'shop' as const, label: 'Shop', title: product.title, summary: product.shortDescription, href: `/products/${product.slug}`, rank: 1 })),
-    ...projects.map((project) => ({ kind: 'projects' as const, label: 'Project', title: project.title, summary: project.shortDescription, href: `/projects/${project.slug}`, rank: 1 })),
+    ...[...projects, ...findPageProjects(term)].map((project) => ({ kind: 'projects' as const, label: 'Project', title: project.title, summary: project.shortDescription, href: `/projects/${project.slug}`, rank: 1 })),
   ].sort((a, b) => a.rank - b.rank);
 }
 
