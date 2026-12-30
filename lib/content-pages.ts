@@ -10,6 +10,7 @@ const robin = {
   cover: '/robin/cover.jpg',
   tags: ['AI agents', 'Computer use', 'Voice', 'Windows', 'Claude', 'Evaluation'],
   date: new Date('2026-12-27T00:00:00Z'),
+  updated: new Date('2026-12-30T00:00:00Z'),
 };
 
 export const pagePosts = [
@@ -21,10 +22,10 @@ export const pagePosts = [
     category: 'Technical Writing',
     tags: robin.tags,
     coverImage: robin.cover,
-    readingTime: 25,
+    readingTime: 30,
     publishedAt: robin.date,
     createdAt: robin.date,
-    updatedAt: robin.date,
+    updatedAt: robin.updated,
     author: { name: 'Bhim Prasad Adhikari' },
   },
 ];
@@ -41,7 +42,28 @@ export const pageProjects = [
     status: 'In Progress',
     featured: false,
     createdAt: robin.date.toISOString(),
-    updatedAt: robin.date.toISOString(),
+    updatedAt: robin.updated.toISOString(),
+  },
+];
+
+/** Shown in the shop until a product with the same slug is published from the dashboard. */
+export const comingSoonProducts = [
+  {
+    _id: 'page-robin',
+    slug: 'robin',
+    href: '/projects/robin',
+    comingSoon: true,
+    title: 'Robin',
+    shortDescription: robin.summary,
+    price: 0,
+    currency: 'INR',
+    productType: 'App',
+    licenseType: 'Personal',
+    category: 'AI apps',
+    tags: robin.tags,
+    thumbnailImage: robin.cover,
+    featured: false,
+    createdAt: robin.date.toISOString(),
   },
 ];
 

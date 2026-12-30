@@ -7,7 +7,7 @@ export interface IProduct extends Document {
   longDescription: string;
   price: number; // in paise
   currency: string;
-  productType: 'E-book' | 'Course' | 'Template' | 'Code' | 'Assets';
+  productType: 'E-book' | 'Course' | 'Template' | 'Code' | 'Assets' | 'App';
   category: string;
   tags: string[];
   thumbnailImage: string;
@@ -45,7 +45,7 @@ const ProductSchema: Schema = new Schema(
     currency: { type: String, default: 'INR', enum: ['INR'] },
     productType: {
       type: String,
-      enum: ['E-book', 'Course', 'Template', 'Code', 'Assets'],
+      enum: ['E-book', 'Course', 'Template', 'Code', 'Assets', 'App'],
       required: true,
     },
     category: { type: String, required: true },

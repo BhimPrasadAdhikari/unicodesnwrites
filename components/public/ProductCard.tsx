@@ -16,12 +16,14 @@ interface ProductCardProps {
     currency: string;
     thumbnailImage: string;
     productType: string;
+    comingSoon?: boolean;
+    href?: string;
   };
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
   return (
-    <Link href={`/products/${product.slug}`} className="group block h-full">
+    <Link href={product.href ?? `/products/${product.slug}`} className="group block h-full">
       <article className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/40">
         <div className="relative aspect-[16/10] overflow-hidden border-b border-border">
           {product.thumbnailImage ? (
@@ -43,7 +45,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <p className="line-clamp-2 text-[15px] leading-[1.6] text-muted-foreground">{product.shortDescription}</p>
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
             <span className="font-mono text-[15px] text-foreground">
-              {product.price === 0 ? 'Free' : formatCurrency(product.price, product.currency)}
+              {product.comingSoon ? 'Coming soon' : product.price === 0 ? 'Free' : formatCurrency(product.price, product.currency)}
             </span>
             <span className="text-sm font-medium underline decoration-primary decoration-2 underline-offset-4">See details</span>
           </div>

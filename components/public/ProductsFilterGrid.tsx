@@ -19,6 +19,9 @@ export type ProductListItem = {
   createdAt?: string;
   tags?: string[];
   category?: string;
+  /** Listed without a price or checkout; `href` says where to read about it. */
+  comingSoon?: boolean;
+  href?: string;
 };
 
 const priceRanges = [
@@ -108,6 +111,7 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
       if (typeFilter !== 'all' && product.productType !== typeFilter) return false;
       if (licenseFilter !== 'all' && product.licenseType !== licenseFilter) return false;
 
+      if (product.comingSoon && range.id !== 'all') return false;
       if (range.min !== null && product.price < range.min) return false;
       if (range.max !== null && product.price > range.max) return false;
 

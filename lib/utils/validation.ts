@@ -25,7 +25,7 @@ export const productSchema = z.object({
     .refine((value) => value === 0 || value >= 100, 'Paid products must cost at least ₹1 (100 paise)'),
   // INR only. Coerced rather than rejected so legacy USD products can be re-priced in the editor.
   currency: z.unknown().transform((): 'INR' => 'INR'),
-  productType: z.enum(['E-book', 'Course', 'Template', 'Code', 'Assets']),
+  productType: z.enum(['E-book', 'Course', 'Template', 'Code', 'Assets', 'App']),
   category: z.string().trim().min(1, 'Category is required').max(80).transform(cleanSingleLine),
   tags: z.array(z.string().trim().min(1).max(50).transform(cleanSingleLine)).max(20),
   thumbnailImage: optionalAssetUrlSchema,
