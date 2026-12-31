@@ -138,19 +138,6 @@ const nextConfig: NextConfig = {
     ];
   },
   
-  // Finished HTML pages with their own design (lib/content-pages.ts lists them).
-  // beforeFiles, so they win over the [slug] pages that read the database.
-  async rewrites() {
-    return {
-      beforeFiles: [
-        { source: '/projects/robin', destination: '/robin/index.html' },
-        { source: '/blog/introducing-robin', destination: '/robin/index.html' },
-      ],
-      afterFiles: [],
-      fallback: [],
-    };
-  },
-
   // Redirects
   async redirects() {
     return [

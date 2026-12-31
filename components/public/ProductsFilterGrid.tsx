@@ -146,6 +146,7 @@ export default function ProductsFilterGrid({ products }: { products: ProductList
       default:
         sorted.sort(
           (a, b) =>
+            Number(Boolean(b.comingSoon)) - Number(Boolean(a.comingSoon)) ||
             Number(Boolean(b.featured)) - Number(Boolean(a.featured)) ||
             getTime(b.createdAt) - getTime(a.createdAt)
         );
