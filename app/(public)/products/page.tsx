@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import {connectDB} from '@/lib/db/connection';
 import Product from '@/lib/models/Product';
+import { comingSoonProducts } from '@/lib/content-pages';
+import type { ProductListItem } from '@/components/public/ProductsFilterGrid';
 import { PageLead } from '@/components/public/PageLead';
 import { Section, Container } from '@/components/ui/Section';
 import ProductsFilterGrid from '@/components/public/ProductsFilterGrid';
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/products' },
 };
 
-async function getProducts() {
+async function getProducts(): Promise<ProductListItem[]> {
   try {
     await connectDB();
     // Only what the cards show: full descriptions would ship to the browser for nothing.
@@ -29,7 +31,11 @@ async function getProducts() {
 }
 
 export default async function ProductsPage() {
-  const products = await getProducts();
+  const published = await getProducts();
+  const products = [
+    ...published,
+    ...comingSoonProducts.filter((item) => !published.some((product) => product.slug === item.slug)),
+  ];
 
   return (
     <div className="min-h-screen">

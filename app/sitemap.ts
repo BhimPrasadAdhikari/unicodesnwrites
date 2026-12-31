@@ -22,6 +22,8 @@ const staticRoutes: MetadataRoute.Sitemap = [
   ['/videos', 'weekly', 0.85],
   ['/blog/series', 'weekly', 0.7],
   ['/projects', 'weekly', 0.9],
+  // The same page is at /projects/robin, which names this address as canonical.
+  ['/blog/introducing-robin', 'monthly', 0.8],
   ['/products', 'weekly', 0.9],
   ['/newsletter', 'weekly', 0.8],
   ['/tuesday', 'monthly', 0.8],

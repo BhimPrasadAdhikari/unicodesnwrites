@@ -5,6 +5,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading"
 import { glyphFor } from "@/components/ui/Glyph"
 import { PLAIN_TOPIC } from "@/components/ui/SiteIcon"
 import { WritingList, type WritingItem } from "@/components/public/WritingList"
+import { pagePosts } from "@/lib/content-pages"
 import { connectDB } from "@/lib/db/connection"
 import { Post, IPost } from "@/lib/models/Post"
 import { Series, ISeries } from "@/lib/models/Series"
@@ -19,7 +20,7 @@ async function getLatestItems(): Promise<HomeListItem[]> {
     await connectDB()
     
     // Fetch all recent published posts + series in one round trip; bodies aren't shown here.
-    const [allPosts, seriesList, allSeriesIds] = await Promise.all([
+    const [databasePosts, seriesList, allSeriesIds] = await Promise.all([
       Post.find(livePostFilter())
         .sort({ publishedAt: -1 })
         .select('-content -aiSummary')
@@ -31,6 +32,10 @@ async function getLatestItems(): Promise<HomeListItem[]> {
         .lean() as unknown as ISeries[],
       Series.find().select('_id').lean(),
     ])
+
+    const allPosts = [...databasePosts, ...(pagePosts as unknown as IPost[])].sort(
+      (a, b) => new Date(b.publishedAt ?? b.createdAt).getTime() - new Date(a.publishedAt ?? a.createdAt).getTime()
+    )
 
     // Build a Set of ALL series IDs (as strings) for reliable comparison
     const allSeriesIdStrings = new Set(allSeriesIds.map((s) => s._id.toString()));

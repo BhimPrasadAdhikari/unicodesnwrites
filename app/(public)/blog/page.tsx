@@ -1,3 +1,4 @@
+import { findPagePosts, pagePosts } from '@/lib/content-pages';
 import { connectDB } from '@/lib/db/connection';
 import { Post, IPost } from '@/lib/models/Post';
 import { ISeries, Series } from '@/lib/models/Series';
@@ -93,7 +94,7 @@ export default async function BlogPage({
   const showSeries = !resolvedSearchParams.category && !searchTerm;
 
   // One round trip for everything: the database can be far from the server.
-  const [allPosts, seriesList, categories, allSeriesIds] = await Promise.all([
+  const [databasePosts, seriesList, databaseCategories, allSeriesIds] = await Promise.all([
     Post.find(query)
       .sort({ publishedAt: -1 })
       // The list never shows the body; leaving it out keeps this query small.
@@ -106,6 +107,12 @@ export default async function BlogPage({
     Post.distinct('category', livePostFilter()),
     Series.find().select('_id').lean(),
   ]);
+
+  const allPosts = [
+    ...databasePosts,
+    ...(findPagePosts({ category: resolvedSearchParams.category, term: searchTerm }) as unknown as IPost[]),
+  ];
+  const categories = Array.from(new Set([...databaseCategories, ...pagePosts.map((post) => post.category)]));
 
   // Build a Set of ALL series IDs (as strings) for reliable comparison
   // regardless of whether posts store seriesId as string or ObjectId

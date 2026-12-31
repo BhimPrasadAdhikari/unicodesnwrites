@@ -509,6 +509,7 @@ export default function ProductEditor({ initialData, isEditing = false }: Produc
                 className="w-full bg-transparent border-none focus:ring-0 p-0 text-lg"
               >
                 <option className="bg-background" value="E-book">E-book</option>
+                <option className="bg-background" value="App">App</option>
                 <option className="bg-background" value="Course">Course</option>
                 <option className="bg-background" value="Template">Template</option>
                 <option className="bg-background" value="Code">Code Package</option>

@@ -1,4 +1,5 @@
 import { siteConfig } from '@/lib/config/site.config';
+import { pagePosts } from '@/lib/content-pages';
 import { connectDB } from '@/lib/db/connection';
 import { Post } from '@/lib/models/Post';
 import { livePostFilter } from '@/lib/utils/post-visibility';
@@ -41,6 +42,9 @@ export async function GET() {
   } catch (error) {
     console.error('Failed to build RSS feed', error);
   }
+
+  const time = (post: FeedPost) => new Date(post.publishedAt || post.createdAt).getTime();
+  posts = [...posts, ...pagePosts].sort((a, b) => time(b) - time(a)).slice(0, 50);
 
   const items = posts
     .map((post) => {

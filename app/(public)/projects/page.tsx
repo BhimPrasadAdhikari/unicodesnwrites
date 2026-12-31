@@ -5,6 +5,7 @@ import { ProjectsBox } from '@/components/illustrations/ProjectsBox';
 import { PenMark } from '@/components/motion/PenMark';
 import { PageLead } from '@/components/public/PageLead';
 import { Container } from '@/components/ui/Section';
+import { pageProjects } from '@/lib/content-pages';
 import { connectDB } from '@/lib/db/connection';
 import { IProject, Project } from '@/lib/models/Project';
 
@@ -27,7 +28,7 @@ export default async function ProjectsPage() {
     console.error('Failed to load public projects', error);
   }
 
-  const serializedProjects = projects.map((project) => ({
+  const databaseProjects = projects.map((project) => ({
     ...project,
     _id: project._id.toString(),
     createdAt: project.createdAt.toISOString(),
@@ -39,6 +40,9 @@ export default async function ProjectsPage() {
       cachedAt: project.githubStats.cachedAt?.toISOString() || null,
     } : null,
   }));
+  const serializedProjects = [...databaseProjects, ...pageProjects].sort(
+    (a, b) => Number(b.featured) - Number(a.featured) || b.createdAt.localeCompare(a.createdAt),
+  );
 
   const featuredCount = serializedProjects.filter((project) => project.featured).length;
   const categories = Array.from(new Set(serializedProjects.map((project) => project.category))).filter(Boolean);
