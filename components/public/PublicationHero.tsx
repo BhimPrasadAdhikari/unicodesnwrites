@@ -1,51 +1,15 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { PenMark } from '@/components/motion/PenMark';
 import { Button, buttonVariants } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Section';
-import { glyphFor } from '@/components/ui/Glyph';
-import { iconForGlyph, PLAIN_TOPIC, SiteIconCell } from '@/components/ui/SiteIcon';
-import { connectDB } from '@/lib/db/connection';
-import { Post } from '@/lib/models/Post';
-import { Series } from '@/lib/models/Series';
-import { livePostFilter } from '@/lib/utils/post-visibility';
+import { robinPost, robinProduct } from '@/lib/content-pages';
+import { isRobinOnSale } from '@/lib/services/robin-product';
 
-type DeskPost = {
-  slug: string;
-  title: string;
-  excerpt: string;
-  category: string;
-  readingTime?: number;
-  seriesPart?: number;
-  seriesTotal?: number;
-};
-
-async function getDeskPost(): Promise<DeskPost | null> {
-  try {
-    await connectDB();
-    const post = await Post.findOne(livePostFilter())
-      .sort({ publishedAt: -1 })
-      .select('slug title excerpt category readingTime seriesId seriesPart')
-      .lean();
-    if (!post) return null;
-    let seriesTotal: number | undefined;
-    if (post.seriesId && (await Series.exists({ _id: post.seriesId }))) {
-      seriesTotal = await Post.countDocuments({ ...livePostFilter(), seriesId: post.seriesId });
-    }
-    return JSON.parse(JSON.stringify({ ...post, seriesTotal }));
-  } catch (error) {
-    console.error('Failed to fetch the latest post for the hero', error);
-    return null;
-  }
-}
-
+/** The home page's opening: the promise on the left, the featured product beside it. */
 export async function PublicationHero() {
-  const desk = await getDeskPost();
-  const kind = glyphFor(desk?.category);
-  const deskLabel = [
-    PLAIN_TOPIC[kind].toUpperCase(),
-    desk?.seriesPart && desk.seriesTotal ? `PART ${desk.seriesPart} OF ${desk.seriesTotal}` : null,
-  ].filter(Boolean).join(' · ');
+  const onSale = await isRobinOnSale();
 
   return (
     <section className="border-b border-border">
@@ -71,38 +35,29 @@ export async function PublicationHero() {
         </div>
 
         <div className="flex flex-col gap-6">
-        {desk ? (
           <Link
-            href={`/blog/${desk.slug}`}
-            className="group block rounded-3xl border border-border bg-card p-5 shadow-[0_30px_60px_-40px_rgba(17,18,20,0.35)] transition-colors hover:border-foreground/40 sm:p-7"
+            href={`/products/${robinProduct.slug}`}
+            className="group block overflow-hidden rounded-3xl border border-border bg-card shadow-[0_30px_60px_-40px_rgba(17,18,20,0.35)] transition-colors hover:border-foreground/40"
           >
-            <div className="flex justify-between gap-3 font-mono text-[12px] tracking-[0.06em] text-muted-foreground">
-              <span>NEWEST ARTICLE</span>
-              <span className="truncate">{deskLabel}</span>
+            <div className="flex justify-between gap-3 px-5 py-4 font-mono text-[12px] tracking-[0.06em] text-muted-foreground sm:px-7">
+              <span>FEATURED</span>
+              <span className="truncate">{onSale ? 'IN THE SHOP' : 'COMING SOON'}</span>
             </div>
-            <div className="mt-4 flex items-center gap-4 sm:gap-6">
-              <SiteIconCell kind={iconForGlyph(kind)} label={false} iconSize={56} className="h-20 w-20 shrink-0 rounded-xl border border-border sm:h-[120px] sm:w-[120px] sm:rounded-xl [&>svg]:h-11 [&>svg]:w-11 sm:[&>svg]:h-16 sm:[&>svg]:w-16" />
-              <span className="font-serif text-[22px] font-medium leading-[1.15] tracking-[-0.01em] group-hover:text-primary sm:text-[30px] sm:leading-[1.12]">
-                {desk.title}
-              </span>
+            <div className="relative aspect-[16/10] border-y border-border">
+              {/* Animated, so the image optimizer must leave it alone. */}
+              <Image src={robinProduct.thumbnailImage} alt="" fill priority unoptimized sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
             </div>
-            {desk.excerpt ? (
-              <p className="mt-5 line-clamp-3 font-serif text-[17px] leading-[1.6] text-muted-foreground sm:text-lg">{desk.excerpt}</p>
-            ) : null}
-            <div className="mt-5 flex items-end justify-end">
-              {/* Looks like a button; the whole card is the one link. */}
-              <span className={buttonVariants({ variant: 'primary' })}>
-                Read it{desk.readingTime ? ` · ${desk.readingTime} min` : ''}
+            <div className="p-5 sm:p-7">
+              <span className="block font-serif text-[22px] font-medium leading-[1.15] tracking-[-0.01em] group-hover:text-primary sm:text-[30px] sm:leading-[1.12]">
+                {robinPost.title}
               </span>
+              <p className="mt-3 line-clamp-3 font-serif text-[17px] leading-[1.6] text-muted-foreground sm:text-lg">{robinProduct.shortDescription}</p>
+              <div className="mt-5 flex items-end justify-end">
+                {/* Looks like a button; the whole card is the one link. */}
+                <span className={buttonVariants({ variant: 'primary' })}>See what Robin does</span>
+              </div>
             </div>
           </Link>
-        ) : (
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-7">
-            <p className="font-mono text-[12px] tracking-[0.06em] text-muted-foreground">NEWEST ARTICLE</p>
-            <p className="mt-4 font-serif text-[26px] font-medium leading-[1.15]">A new article is on its way.</p>
-            <p className="pen-note mt-5">subscribe to the newsletter to get it first</p>
-          </div>
-        )}
         </div>
       </Container>
     </section>

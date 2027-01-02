@@ -90,6 +90,8 @@ function routeList(picks) {
     ['/products', SEL.listing('/products/')],
   );
   if (picks.product) r.push([`/products/${picks.product}`, SEL.product]);
+  // Robin's pages are in the repository, and their figures only show further down.
+  r.push(['/blog/introducing-robin', SEL.article], ['/projects/robin', SEL.prose], ['/products/robin', SEL.prose]);
   r.push(
     ['/newsletter', 'main input[type="email"], main a[href^="/newsletter/"]'],
     ['/about', SEL.prose],
@@ -267,7 +269,7 @@ async function capture(base, label) {
         row.firstTop = found?.top ?? null;
         row.what = found?.what ?? 'NONE';
         row.inView = found ? found.top + 40 <= vp.viewport.height : false;
-        await page.screenshot({ path: path.join(dir, fileName(route)), fullPage: false });
+        await page.screenshot({ path: path.join(dir, fileName(route)), fullPage: route.endsWith('robin') });
 
         if (label === 'after' && /^\/blog\/(?!series)[^/]+$/.test(route)) {
           row.article = await checkArticle(page, dir, route);

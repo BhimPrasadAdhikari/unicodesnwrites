@@ -1,7 +1,7 @@
 /**
- * Pages that ship with the repository as finished HTML, with their own design,
- * instead of living in the database. next.config.ts rewrites their public
- * addresses to the files in public/; the entries here put them in the lists.
+ * Entries whose pages are written in the repository instead of the database:
+ * blog/introducing-robin, projects/robin and products/robin. Each page uses the
+ * site's own layout; the entries here put them in the lists.
  */
 const robin = {
   title: 'Robin uses your PC for you',
@@ -12,6 +12,10 @@ const robin = {
   date: new Date('2026-12-27T00:00:00Z'),
   updated: new Date('2026-12-30T00:00:00Z'),
 };
+
+/** The article's own opening words, shown under the title. */
+export const robinIntro =
+  "Say what you want, and it clicks, types, searches and draws until it's done. The program is 2.5 MB and runs on Windows; most of its thinking and hearing happens online. This is what it can do, how we tested it, and where it still fails.";
 
 export const pagePosts = [
   {
@@ -37,9 +41,9 @@ export const pageProjects = [
     title: 'Robin',
     shortDescription: robin.summary,
     category: 'AI/ML',
-    techStack: ['Claude', 'Saaras', 'Windows'],
+    techStack: ['C++', 'Claude', 'Saaras', 'Windows'],
     thumbnailImage: robin.cover,
-    status: 'In Progress',
+    status: 'In Progress' as const,
     featured: false,
     createdAt: robin.date.toISOString(),
     updatedAt: robin.updated.toISOString(),
@@ -51,7 +55,7 @@ export const comingSoonProducts = [
   {
     _id: 'page-robin',
     slug: 'robin',
-    href: '/projects/robin',
+    href: '/products/robin',
     comingSoon: true,
     title: 'Robin',
     shortDescription: robin.summary,
@@ -61,11 +65,20 @@ export const comingSoonProducts = [
     licenseType: 'Personal',
     category: 'AI apps',
     tags: robin.tags,
-    thumbnailImage: robin.cover,
-    featured: false,
+    thumbnailImage: '/robin/shop.webp',
+    featured: true,
     createdAt: robin.date.toISOString(),
+    requirements: [
+      'Windows 10 or 11',
+      'An internet connection for most of its thinking and hearing',
+      'Your own paid keys for Anthropic and Sarvam AI',
+    ],
   },
 ];
+
+export const [robinPost] = pagePosts;
+export const [robinProject] = pageProjects;
+export const [robinProduct] = comingSoonProducts;
 
 const has = (term: string, values: string[]) => values.some((value) => value.toLowerCase().includes(term.toLowerCase()));
 

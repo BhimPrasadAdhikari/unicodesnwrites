@@ -33,8 +33,8 @@ async function getProducts(): Promise<ProductListItem[]> {
 export default async function ProductsPage() {
   const published = await getProducts();
   const products = [
-    ...published,
     ...comingSoonProducts.filter((item) => !published.some((product) => product.slug === item.slug)),
+    ...published,
   ];
 
   return (
